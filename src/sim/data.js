@@ -13,6 +13,9 @@ export const RES_NAMES = { logs: 'Logs', planks: 'Planks', stone: 'Stone', grain
 // How much hunger one portion takes away (hunger runs 0 = starving to 100 = full).
 export const FOODS = { berries: 38, fish: 52, bread: 70 };
 
+export const FOOD_GOODS = ['fish', 'berries', 'bread'];
+export const MATERIAL_GOODS = ['logs', 'planks', 'stone'];
+
 export const WALK = 1.5;          // tiles per second on open ground
 export const HUNGER_DAYS = 2;   // a full stomach empties in this many days
 export const EAT_BELOW = 45;

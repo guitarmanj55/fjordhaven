@@ -4,6 +4,7 @@ import { makeRng, rand, randInt } from './rng.js';
 import { generate, findHallSpot, prepareStart, idx, V, isWater, inMap } from './map.js';
 import { place, finish } from './buildings.js';
 import { passable } from './path.js';
+import { addGoods, takeGoods, putIn, emptyGoods } from './stores.js';
 import { stepVillager, addVillager, removeVillager, villagerSecond } from './villagers.js';
 
 export function createWorld(scenarioId, seedOverride) {
@@ -20,7 +21,7 @@ export function createWorld(scenarioId, seedOverride) {
     crop: new Uint8Array(N * N), cropGrow: new Float32Array(N * N),
     wear: new Float32Array(N * N), occ: new Int32Array(N * N), reserved: new Int32Array(N * N),
     buildings: [], villagers: [], nextId: 1, nextName: 0,
-    stock: { logs: 0, planks: 0, stone: 0, grain: 0, fish: 0, berries: 0, bread: 0, ...sc.stock },
+    stock: emptyGoods(),
     goals: sc.goals.map(() => false), won: false, lost: false, everBuilt: {},
     made: {}, winters: 0, lastShip: -9, ship: null, happiness: 50, peakPop: 0,
     log: [], events: [], terrainVer: 1, treeVer: 1, acc: 0, secAcc: 0, landing: -1,
@@ -33,6 +34,7 @@ export function createWorld(scenarioId, seedOverride) {
   const hall = place(w, 'hall', hx, hz, -Math.PI / 2, { free: true, built: true });
   if (!hall) throw new Error('could not place the hall');
   w.hall = hall.id;
+  for (const k in sc.stock) putIn(w, hall, k, sc.stock[k]);
   w.landing = findLanding(w, hall.door);
   w.rng.s = (seed * 2654435761) >>> 0;
   const r = makeRng(seed + 99);
@@ -130,8 +132,8 @@ function dawn(w) {
     if (!b.built) continue;
     const lived = w.villagers.some(v => v.home === b.id) || (b.kind === 'hall' && w.villagers.some(v => !v.home));
     if (c.season !== 3 || !lived) { b.heated = true; continue; }
-    if (w.stock.logs >= 1) { w.stock.logs -= 1; b.heated = true; }
-    else { b.heated = false; cold++; }
+    b.heated = takeGoods(w, 'logs', 1, b.x, b.z);
+    if (!b.heated) cold++;
   }
   if (cold) w.msg(`${cold === 1 ? 'A home is' : cold + ' homes are'} cold: no logs to burn!`, 'warn');
   // season starts
@@ -240,7 +242,7 @@ export function dropPlan(w, v, keepCarry = false) {
   v.plan = []; v.path = null; v.at = 0; v.site = 0;
   if (v.res >= 0 && w.reserved[v.res] === v.id) w.reserved[v.res] = 0;
   v.res = -1;
-  if (!keepCarry && v.carry) { w.stock[v.carry.k] += v.carry.n; v.carry = null; }
+  if (!keepCarry && v.carry) { addGoods(w, v.carry.k, v.carry.n, v.x, v.z); v.carry = null; }
 }
 
 function checkGoals(w) {

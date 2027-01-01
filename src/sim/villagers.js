@@ -1,10 +1,11 @@
 // Villagers: needs, a small plan of actions, and the choice of what to do next.
 // Plans hold only plain data (no functions) so a saved game restores mid-task.
-import { N, DAY, BUILDINGS, FOODS, NAMES, WALK, HUNGER_DAYS, EAT_BELOW, T } from './data.js';
+import { N, DAY, BUILDINGS, FOODS, FOOD_GOODS, NAMES, WALK, HUNGER_DAYS, EAT_BELOW, T } from './data.js';
 import { idx, inMap, isWater } from './map.js';
 import { findPath, passable, speedOn } from './path.js';
 import { finish, byId } from './buildings.js';
 import { hash01, rand } from './rng.js';
+import { nearestStore, storesOf, takeGoods, putIn } from './stores.js';
 import { calendar, foodTotal, dropPlan } from './world.js';
 
 const tileOf = v => Math.floor(v.z) * N + Math.floor(v.x);
@@ -31,16 +32,6 @@ export function removeVillager(w, v) {
   w.villagers.splice(w.villagers.indexOf(v), 1);
   w.events.push({ e: 'gone', id: v.id });
 }
-
-const nearestStore = (w, x, z) => {
-  let best = null, bd = 1e9;
-  for (const b of w.buildings) {
-    if (!b.built || !BUILDINGS[b.kind].storage) continue;
-    const d = Math.hypot(cx(b.door) - x, cz(b.door) - z);
-    if (d < bd) { bd = d; best = b; }
-  }
-  return best;
-};
 
 const homeOf = (w, v) => (v.home && byId(w, v.home)) || byId(w, w.hall);
 
@@ -137,17 +128,17 @@ function decide(w, v, c) {
   }
   if (c.night) {
     const h = homeOf(w, v);
-    if (v.carry) { const st = nearestStore(w, v.x, v.z); if (st) { setPlan(v, 'deposit', [go(st.door), doF('deposit')]); return; } }
+    if (v.carry) { const st = nearestStore(w, v.x, v.z, [v.carry.k]); if (st) { setPlan(v, 'deposit', [go(st.door), doF('deposit')]); return; } }
     setPlan(v, 'bed', [go(h.door), { a: 'enter', b: h.id }, { a: 'sleep' }, { a: 'exit' }],
       v.home ? 'Home to bed.' : 'No bed of my own, so the hall floor again.');
     return;
   }
   if (v.carry) {
-    const st = nearestStore(w, v.x, v.z);
+    const st = nearestStore(w, v.x, v.z, [v.carry.k]);
     if (st) { setPlan(v, 'deposit', [go(st.door), doF('deposit')]); return; }
   }
   if (v.hunger < EAT_BELOW && foodTotal(w) > 0) {
-    const st = nearestStore(w, v.x, v.z);
+    const st = nearestStore(w, v.x, v.z, FOOD_GOODS);
     if (st) { setPlan(v, 'eat', [go(st.door), doF('eat')], 'Time for something to eat.'); return; }
   }
   const job = v.job && byId(w, v.job);
@@ -213,12 +204,12 @@ function isShore(w, i) {
 
 function workPlan(w, v, b, c) {
   const B = BUILDINGS[b.kind];
-  const deliver = (from) => { const st = nearestStore(w, cx(from), cz(from)); return st ? [go(st.door), doF('deposit')] : []; };
+  const deliver = (from, k) => { const st = nearestStore(w, cx(from), cz(from), [k]); return st ? [go(st.door), doF('deposit')] : []; };
   if (b.kind === 'woodcutter') {
     const i = findNear(w, v, b, B.radius, i => w.tree[i] && w.treeGrow[i] >= 1);
     if (i < 0) { b.note = 'No grown trees in reach'; v.think = 'All the big trees near me are gone.'; return false; }
     reserve(w, v, i); b.note = '';
-    setPlan(v, 'work', [go(i), wait(4, 'chop'), doF('fell', { i }), ...deliver(i)], 'Off to fell a tree.');
+    setPlan(v, 'work', [go(i), wait(4, 'chop'), doF('fell', { i }), ...deliver(i, 'logs')], 'Off to fell a tree.');
     return true;
   }
   if (b.kind === 'forager') {
@@ -226,21 +217,21 @@ function workPlan(w, v, b, c) {
     const i = findNear(w, v, b, B.radius, i => w.bush[i] && w.berries[i] > 0);
     if (i < 0) { b.note = 'Bushes picked clean for today'; v.think = 'The bushes are bare for today.'; return false; }
     reserve(w, v, i); b.note = '';
-    setPlan(v, 'work', [go(i), wait(3, 'pick'), doF('pick', { i }), ...deliver(i)], 'Picking berries.');
+    setPlan(v, 'work', [go(i), wait(3, 'pick'), doF('pick', { i }), ...deliver(i, 'berries')], 'Picking berries.');
     return true;
   }
   if (b.kind === 'quarry') {
     const i = findNear(w, v, b, B.radius, i => w.rock[i] > 0);
     if (i < 0) { b.note = 'No boulders in reach'; v.think = 'No stone left to break here.'; return false; }
     reserve(w, v, i); b.note = '';
-    setPlan(v, 'work', [{ a: 'go', t: i, near: true }, wait(6, 'mine'), doF('mine', { i }), ...deliver(b.door)], 'Breaking stone.');
+    setPlan(v, 'work', [{ a: 'go', t: i, near: true }, wait(6, 'mine'), doF('mine', { i }), ...deliver(b.door, 'stone')], 'Breaking stone.');
     return true;
   }
   if (b.kind === 'fisher') {
     const i = findNear(w, v, b, B.radius, i => isShore(w, i) && !w.occ[i]);
     if (i < 0) { b.note = 'No shore in reach'; return false; }
     reserve(w, v, i); b.note = c.season === 3 ? 'Fishing through the ice' : '';
-    setPlan(v, 'work', [go(i), wait(c.season === 3 ? 10 : 5, 'fish'), doF('fish', { i }), ...deliver(i)], c.season === 3 ? 'Cold work, ice fishing.' : 'Going fishing.');
+    setPlan(v, 'work', [go(i), wait(c.season === 3 ? 10 : 5, 'fish'), doF('fish', { i }), ...deliver(i, 'fish')], c.season === 3 ? 'Cold work, ice fishing.' : 'Going fishing.');
     return true;
   }
   if (b.kind === 'farm') {
@@ -252,7 +243,7 @@ function workPlan(w, v, b, c) {
       return false;
     }
     reserve(w, v, i); b.note = '';
-    if (reap !== undefined) setPlan(v, 'work', [go(i), wait(3, 'reap'), doF('reap', { i }), ...deliver(i)], 'Bringing in the harvest.');
+    if (reap !== undefined) setPlan(v, 'work', [go(i), wait(3, 'reap'), doF('reap', { i }), ...deliver(i, 'grain')], 'Bringing in the harvest.');
     else setPlan(v, 'work', [go(i), wait(3, 'sow'), doF('sow', { i })], 'Sowing barley.');
     return true;
   }
@@ -265,10 +256,10 @@ function workPlan(w, v, b, c) {
       v.think = keep && w.stock[k] >= n ? 'Those logs are for the fires.' : `No ${k} in store to work with.`;
       return false;
     }
-    const st = nearestStore(w, b.x, b.z);
+    const st = nearestStore(w, b.x, b.z, [k]);
     if (!st) return false;
     b.note = '';
-    setPlan(v, 'work', [go(st.door), doF('take'), go(b.door), { a: 'enter', b: b.id }, wait(B.craft.time, 'craft'), doF('craft'), { a: 'exit' }, ...deliver(b.door)],
+    setPlan(v, 'work', [go(st.door), doF('take'), go(b.door), { a: 'enter', b: b.id }, wait(B.craft.time, 'craft'), doF('craft'), { a: 'exit' }, ...deliver(b.door, Object.keys(B.craft.to)[0])],
       b.kind === 'sawmill' ? 'Sawing planks.' : 'Baking bread.');
     return true;
   }
@@ -338,8 +329,8 @@ const DO = {
     const b = byId(w, v.job);
     if (!b) return false;
     const [k, n] = Object.entries(BUILDINGS[b.kind].craft.from)[0];
-    if (w.stock[k] < n) return false;
-    w.stock[k] -= n; v.carry = { k, n };
+    if (!takeGoods(w, k, n, v.x, v.z)) return false;
+    v.carry = { k, n };
   },
   craft(w, v) {
     const b = byId(w, v.job);
@@ -350,7 +341,10 @@ const DO = {
   },
   deposit(w, v) {
     if (v.carry) {
-      w.stock[v.carry.k] += v.carry.n;
+      // the store may have gone, or stopped taking this, since they set off: keep the load and think again
+      const st = storesOf(w).find(b => b.door === tileOf(v) && b.accepts[v.carry.k]);
+      if (!st) return false;
+      putIn(w, st, v.carry.k, v.carry.n);
       w.made[v.carry.k] = (w.made[v.carry.k] || 0) + v.carry.n;
       w.events.push({ e: 'deposit', k: v.carry.k, n: v.carry.n, x: v.x, z: v.z });
       v.carry = null;
@@ -362,7 +356,7 @@ const DO = {
     const fresh = have.filter(k => !v.meals.slice(-2).includes(k));
     const pool = fresh.length ? fresh : have;
     const k = pool.reduce((a, b) => (w.stock[b] > w.stock[a] ? b : a));
-    w.stock[k]--;
+    takeGoods(w, k, 1, v.x, v.z);
     v.hunger = Math.min(100, v.hunger + FOODS[k]);
     v.meals.push(k); if (v.meals.length > 4) v.meals.shift();
     v.think = { fish: 'Fresh fish. Lovely.', berries: 'Sweet berries!', bread: 'Warm bread, the best.' }[k];

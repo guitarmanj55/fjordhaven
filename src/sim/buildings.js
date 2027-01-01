@@ -2,6 +2,7 @@
 import { N, T, BUILDINGS } from './data.js';
 import { idx, inMap, isWater, tileHeight, tileSlope, V } from './map.js';
 import { passable } from './path.js';
+import { addGoods, takeGoods, initStore, emptyInto } from './stores.js';
 
 // Tiles covered by a w x d rectangle centred at (x, z), turned by rot (radians), plus its door tile.
 export function footprint(kind, x, z, rot) {
@@ -102,7 +103,7 @@ export function place(w, kind, x, z, rot, { free = false, built = false } = {}) 
   const chk = checkPlace(w, kind, x, z, rot, free);
   if (!chk.ok) return null;
   const b = BUILDINGS[kind];
-  if (!free) for (const k in b.cost) w.stock[k] -= b.cost[k];
+  if (!free) for (const k in b.cost) takeGoods(w, k, b.cost[k], x, z);
   let cleared = 0;
   for (const i of chk.tiles) {
     if (w.tree[i]) { if (w.treeGrow[i] >= 1) cleared += 1; w.tree[i] = 0; w.treeGrow[i] = 0; }
@@ -111,7 +112,6 @@ export function place(w, kind, x, z, rot, { free = false, built = false } = {}) 
   }
   if (w.tree[chk.door]) { w.tree[chk.door] = 0; w.treeGrow[chk.door] = 0; }
   w.bush[chk.door] = 0;
-  if (cleared) w.stock.logs += cleared;
   flatten(w, chk.tiles);
   const bd = {
     id: w.nextId++, kind, x, z, rot, tiles: chk.tiles, door: chk.door,
@@ -122,12 +122,14 @@ export function place(w, kind, x, z, rot, { free = false, built = false } = {}) 
   w.treeVer++;
   w.events.push({ e: 'placed', id: bd.id, kind });
   if (built) finish(w, bd, true);
+  if (cleared) addGoods(w, 'logs', cleared, x, z);
   return bd;
 }
 
 export function finish(w, bd, silent = false) {
   bd.built = true; bd.progress = BUILDINGS[bd.kind].build;
   if (bd.kind === 'farm') claimFields(w, bd);
+  if (BUILDINGS[bd.kind].storage && !bd.goods) initStore(bd);
   if (!silent) {
     w.events.push({ e: 'built', id: bd.id, kind: bd.kind });
     w.msg(`${BUILDINGS[bd.kind].name} finished.`);
@@ -163,8 +165,9 @@ export function refund(kind) {
 
 export function demolish(w, bd) {
   if (bd.kind === 'hall') return false;
-  if (bd.built) { const r = refund(bd.kind); for (const k in r) w.stock[k] += r[k]; }
-  else for (const k in BUILDINGS[bd.kind].cost) w.stock[k] += BUILDINGS[bd.kind].cost[k];
+  if (bd.goods) emptyInto(bd, byId(w, w.hall));
+  const back = bd.built ? refund(bd.kind) : BUILDINGS[bd.kind].cost;
+  for (const k in back) addGoods(w, k, back[k], bd.x, bd.z, bd.id);
   for (const i of bd.tiles) w.occ[i] = 0;
   for (const i of bd.fields) { w.field[i] = 0; w.crop[i] = 0; w.cropGrow[i] = 0; }
   for (const v of w.villagers) {
