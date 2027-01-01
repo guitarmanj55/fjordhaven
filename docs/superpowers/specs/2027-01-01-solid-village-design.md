@@ -155,3 +155,12 @@ Next: Hamlet
 - The scripted player still wins The First Winters in the existing test.
 - The phone check passes with the store, happiness and goals panels listed as screens, portrait and landscape, online and offline, with 44px touch targets.
 - The live page is checked at 402 x 874 after release.
+
+## Chosen look
+
+Picked by Oli on 2027-01-01 from mockups at 402px wide:
+
+- **Goods bar:** one shelf across the screen, eight columns, icon above number. Fish, berries and bread share a tinted group that ends with the food total in gold.
+- **Storehouse:** a grid of crates, four across. Tap a crate to accept (solid, green outline) or refuse (dashed, dimmed) that good. Shortcut buttons underneath.
+- **Happiness:** a bar per reason showing how much of the possible gain is reached, with the note underneath. The 50 everyone starts at is a small line below the bars.
+- **Goals:** a trail of the five chapters across the top, with a progress bar for each goal in the current one.
