@@ -12,7 +12,7 @@ export function createWorld(scenarioId, seedOverride) {
   const sc = SCENARIOS[scenarioId];
   const seed = (seedOverride ?? sc.seed) || 1;
   const w = {
-    schema: 1, scenario: scenarioId, seed, rng: makeRng(seed * 7 + 3),
+    schema: 2, scenario: scenarioId, seed, rng: makeRng(seed * 7 + 3),
     time: DAY * 0.1, day: 0, dayStart: sc.startSeason ? sc.seasonDays.slice(0, sc.startSeason).reduce((a, b) => a + b, 0) : 0,
     seasonDays: sc.seasonDays.slice(),
     h: new Float32Array(V * V), type: new Uint8Array(N * N),

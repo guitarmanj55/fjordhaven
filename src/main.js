@@ -4,7 +4,7 @@ import { createWorld, step, calendar, pop, beds, foodTotal, residentsOf, workers
 import { checkPlace, place, demolish, byId, canAfford, refund } from './sim/buildings.js';
 import { groundAt } from './sim/map.js';
 import { targetsInReach } from './sim/villagers.js';
-import { serialize, deserialize } from './sim/save.js';
+import { serialize, deserialize, saveSchema } from './sim/save.js';
 import { View } from './render/view.js';
 import { Cam } from './ui/camera.js';
 import * as audio from './audio.js';
@@ -94,8 +94,13 @@ function renderTitle() {
 }
 $('continueBtn').onclick = () => {
   audio.unlock();
-  try { startWorld(deserialize(store.get(SAVE)), false); }
-  catch (e) { console.warn('save could not be read', e); store.set(SAVE, ''); renderTitle(); toast('That save could not be read.', 'bad'); }
+  const saved = store.get(SAVE);
+  // keep one copy from before stores had their own contents, in case the upgrade goes wrong
+  if (saveSchema(saved) === 1 && !store.get(SAVE_BEFORE)) store.set(SAVE_BEFORE, saved);
+  let world;
+  try { world = deserialize(saved); }
+  catch (e) { console.warn('save could not be opened', e); store.set(SAVE_UNREADABLE, saved); titleNote('That save could not be opened. It has been kept.'); return; }
+  startWorld(world, false);
 };
 
 // ---- menu ----
