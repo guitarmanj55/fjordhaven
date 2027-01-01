@@ -31,6 +31,14 @@ const why = async (page) => {
 };
 
 async function panelChecks(page, { check }) {
+  // leave while placing a building, then come back: the build bar should be there, not the placing buttons
+  await village(page);
+  await page.locator('#buildbar .bb:not(.off)').first().click();
+  await page.click('#menuBtn');
+  await page.click('#titleBtn');
+  await page.click('#continueBtn');
+  await page.locator('#hud').waitFor();
+  check('coming back after leaving mid-placement shows the build bar', await page.locator('#place').isHidden() && await page.locator('#buildbar').isVisible());
   for (const size of [{ width: 402, height: 874 }, { width: 874, height: 402 }]) {
     const at = `at ${size.width}x${size.height}`;
     await page.setViewportSize(size);

@@ -76,3 +76,12 @@ test('happiness says where it is heading and why', () => {
   assert.ok(why.includes('Home −18 no bed of their own'), why);
   assert.ok(why.includes('falling towards 46%'), why);
 });
+
+test('a happiness goal says when it needs more people', () => {
+  const w = createWorld('first');
+  w.chapter = 3; w.happiness = 85;
+  assert.ok(text(goalsPanel(w)).includes('Reach 70% happiness needs 8 villagers'));
+  while (w.villagers.length < 8) addVillager(w, 30, 30);
+  w.happiness = 61;
+  assert.ok(text(goalsPanel(w)).includes('Reach 70% happiness 61% of 70%'));
+});

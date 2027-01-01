@@ -57,7 +57,7 @@ function startWorld(world, fresh) {
   view.setWorld(w);
   const hall = byId(w, w.hall);
   cam.focus(hall.x, hall.z, window.innerWidth < window.innerHeight ? 34 : 24); cam.x = cam.tx; cam.z = cam.tz; cam.dist = cam.tdist;
-  select(null); placing = null; speed = 1; acc = 0;
+  select(null); stopPlacing(); speed = 1; acc = 0;
   for (const k of ['goals', 'mood', 'banner']) $(k).hidden = true;
   $('title').hidden = true; $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false;
   mode = 'play';
@@ -74,7 +74,7 @@ function save() {
 function toTitle() {
   save();
   mode = 'title';
-  w = createWorld('first', 4242); view.setWorld(w); window.__fjord = w; sel = null; placing = null;
+  w = createWorld('first', 4242); view.setWorld(w); window.__fjord = w; select(null); stopPlacing();
   const hall = byId(w, w.hall);
   cam.focus(hall.x, hall.z, 30);
   titleVillage();

@@ -22,10 +22,13 @@ export function moodParts(w, v, c) {
   if (c.season === 3 || v.warmth < 100) add('warmth', v.warmth > 50 ? MOOD.warm : v.warmth > 15 ? MOOD.chilly : MOOD.freezing);
   add('work', v.job ? MOOD.work : 0);
   add('pole', nearPole(w, v) ? BUILDINGS.pole.joy : 0);
+  // mood stops at 0 and 100: take what goes past off the biggest reason, so the lines always add up
+  const sum = parts.reduce((n, p) => n + p.value, 0), over = sum - Math.max(0, Math.min(100, sum));
+  if (over) parts.slice(1).reduce((a, b) => (Math.sign(over) * b.value >= Math.sign(over) * a.value ? b : a)).value -= over;
   return parts;
 }
 
-export const moodTarget = parts => Math.max(0, Math.min(100, parts.reduce((n, p) => n + p.value, 0)));
+export const moodTarget = parts => parts.reduce((n, p) => n + p.value, 0);
 
 export const trendOf = (now, target) => (Math.abs(target - now) < 2 ? 'steady' : target > now ? 'rising' : 'falling');
 
@@ -60,6 +63,6 @@ export function villageMood(w) {
     pole: far === n ? 'nobody lives near one' : count(far, 'lives too far from one', 'live too far from one'),
   };
   const now = Math.round(w.happiness); // the same number the top bar shows
-  const target = Math.round(all.reduce((s, ps) => s + moodTarget(ps), 0) / n);
+  const target = values.reduce((a, b) => a + b, 0);
   return { now, target, trend: trendOf(now, target), parts: ids.map((id, i) => ({ id, label: LABELS[id], value: values[i], note: notes[id] })) };
 }

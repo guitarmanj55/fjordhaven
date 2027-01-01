@@ -107,3 +107,14 @@ test('a sensible player wins The First Winters', () => {
   run(w, DAY * 20 * 3, st);
   assert.ok(w.won, `chapter ${w.chapter}, done ${Object.keys(w.done)}`);
 });
+
+test('someone walled in squeezes out and delivers their load', () => {
+  const w = createWorld('first'), hall = byId(w, w.hall), v = w.villagers[0];
+  const x = (hall.door % N) + 4, z = ((hall.door / N) | 0);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) w.occ[(z + dz) * N + x + dx] = w.hall;
+  Object.assign(v, { x: x + 0.5, z: z + 0.5, inside: false, at: 0, path: null, plan: [], hunger: 100, carry: { k: 'stone', n: 2 } });
+  const stone = w.stock.stone;
+  run(w, DAY * 0.5);
+  assert.equal(v.carry, null, v.think);
+  assert.equal(w.stock.stone, stone + 2);
+});

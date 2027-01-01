@@ -71,3 +71,19 @@ test('an empty village does not break', () => {
   w.villagers.length = 0;
   assert.deepEqual(villageMood(w), { now: 0, target: 0, trend: 'steady', parts: [] });
 });
+
+test('the lines add up even when someone is as happy or as sad as can be', () => {
+  const w = createWorld('first'), s = findSpot(w, 'pole');
+  w.cal = { ...calendar(w), season: 3 };
+  const pole = place(w, 'pole', s.x, s.z, s.rot, { free: true, built: true }), hall = byId(w, w.hall);
+  pole.x = hall.x; pole.z = hall.z;
+  const sum = m => m.parts.reduce((n, p) => n + p.value, 0);
+  w.villagers.forEach((v, i) => Object.assign(v, { home: w.hall, job: i % 2, hunger: 80, warmth: 100, meals: ['fish', 'bread', 'berries'] }));
+  let m = villageMood(w); // half would reach 102, and stop at 100
+  assert.deepEqual([sum(m), m.target], [99, 99]);
+  pole.x = 999;
+  w.villagers.forEach(v => Object.assign(v, { home: 0, job: 0, hunger: 0, warmth: 0, meals: [] }));
+  m = villageMood(w);
+  assert.deepEqual([sum(m), m.target], [0, 0]);
+  assert.ok(m.parts.some(p => p.note === '6 are hungry') && m.parts.some(p => p.note === '6 are cold'));
+});

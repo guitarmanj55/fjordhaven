@@ -3,6 +3,7 @@ import { N, SCENARIOS, FOOD_GOODS } from './data.js';
 import { foodTotal } from './world.js';
 
 const ROAD = 0.7; // wear at which a trail is cobbled
+export const HAPPY_PEOPLE = 8; // happiness goals need at least this many villagers
 
 const HAVE = {
   pop: w => w.villagers.length,
@@ -21,7 +22,7 @@ export function goalProgress(w, g) {
   return { have: w.done[g.id] ? need : Math.min(need, HAVE[g.type](w, g)), need };
 }
 
-const isMet = (w, g) => (g.type === 'happy' ? w.villagers.length >= 8 && w.happiness >= g.n : HAVE[g.type](w, g) >= (g.n || 1));
+const isMet = (w, g) => (g.type === 'happy' ? w.villagers.length >= HAPPY_PEOPLE && w.happiness >= g.n : HAVE[g.type](w, g) >= (g.n || 1));
 
 export function checkGoals(w, { quiet = false } = {}) {
   const { chapters, winAfter } = SCENARIOS[w.scenario];

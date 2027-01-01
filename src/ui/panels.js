@@ -3,7 +3,7 @@
 import { RES, RES_NAMES, FOOD_GOODS, SCENARIOS } from '../sim/data.js';
 import { calendar, foodTotal, pop } from '../sim/world.js';
 import { villageMood, moodParts, moodTarget, trendOf, BEST } from '../sim/mood.js';
-import { goalProgress } from '../sim/goals.js';
+import { goalProgress, HAPPY_PEOPLE } from '../sim/goals.js';
 
 export const RES_ICON = { logs: '🪵', planks: '🪚', stone: '🪨', grain: '🌾', fish: '🐟', berries: '🫐', bread: '🍞' };
 
@@ -67,7 +67,7 @@ export function goalsPanel(w) {
   const stop = (ch, k) => `<li class="${k < w.chapter ? 'done' : k === w.chapter ? 'now' : ''}"${k === w.chapter ? ' aria-current="step"' : ''}>${ch.name}</li>`;
   const line = g => {
     const { have, need } = goalProgress(w, g), done = !!w.done[g.id];
-    const count = done ? '✔ done' : need === 1 ? '' : g.type === 'happy' ? `${have}% of ${need}%` : `${have}/${need}`;
+    const count = done ? '✔ done' : need === 1 ? '' : g.type === 'happy' ? (pop(w) < HAPPY_PEOPLE ? `needs ${HAPPY_PEOPLE} villagers` : `${have}% of ${need}%`) : `${have}/${need}`;
     return `<div class="g${done ? ' done' : ''}"><span>${g.text}</span><span>${count}</span><div class="bar"><i style="width:${Math.round((have / need) * 100)}%"></i></div></div>`;
   };
   return `<ol class="trail">${all.map(stop).join('')}</ol>`

@@ -84,6 +84,8 @@ function walk(w, v, a, dt) {
   if (!v.path) {
     if (here === a.t && !a.near) { next(w, v); return; }
     v.path = findPath(w, here, a.t);
+    v.squeeze = !v.path; // walled in: push past the buildings rather than wait for ever
+    if (v.squeeze) v.path = findPath(w, here, a.t, true);
     v.pi = 0;
     if (!v.path) {
       if (v.leaving) { removeVillager(w, v); return; }
@@ -95,7 +97,7 @@ function walk(w, v, a, dt) {
   }
   if (v.pi >= v.path.length) { v.path = null; next(w, v); return; }
   const ti = v.path[v.pi];
-  if (ti !== a.t && !passable(w, ti) && passable(w, here)) { v.path = null; return; }
+  if (ti !== a.t && !v.squeeze && !passable(w, ti) && passable(w, here)) { v.path = null; return; }
   const last = v.pi === v.path.length - 1;
   const tx = cx(ti) + (last ? v.ox * 0.5 : v.ox), tz = cz(ti) + (last ? v.oz * 0.5 : v.oz);
   const dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz);

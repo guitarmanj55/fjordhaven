@@ -57,7 +57,9 @@ function pop() {
 
 // Path from tile s to tile g as a list of tile indices (excluding s). If g is blocked (a boulder, a
 // building) any passable neighbour of g counts as arriving. Returns null when there is no way.
-export function findPath(w, s, g) {
+// squeeze: for someone walled in, who may push past buildings and boulders, though it is slow going.
+const SQUEEZE = 8;
+export function findPath(w, s, g, squeeze = false) {
   if (s === g) return [];
   const goalBlocked = !passable(w, g);
   const gx = g % N, gz = (g / N) | 0;
@@ -80,9 +82,9 @@ export function findPath(w, s, g) {
       if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
       const ni = nz * N + nx;
       if (ni === g && goalBlocked) continue;
-      if (ni !== g && !passable(w, ni) && !(escaping && walkableType(w.type[ni]))) continue;
+      if (ni !== g && !passable(w, ni) && !((escaping || squeeze) && walkableType(w.type[ni]))) continue;
       if (!escaping && dx && dz && (!passable(w, cz * N + nx) || !passable(w, nz * N + cx))) continue; // no corner cutting
-      const ng = gScore[cur] + (dx && dz ? SQ2 : 1) * tileCost(w, ni);
+      const ng = gScore[cur] + (dx && dz ? SQ2 : 1) * tileCost(w, ni) + (squeeze && !passable(w, ni) ? SQUEEZE : 0);
       if (stamp[ni] === gen && ng >= gScore[ni]) continue;
       stamp[ni] = gen; gScore[ni] = ng; from[ni] = cur;
       const hx = Math.abs(nx - gx), hz = Math.abs(nz - gz);
