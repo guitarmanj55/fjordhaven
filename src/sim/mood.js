@@ -45,18 +45,18 @@ export function villageMood(w) {
   if (!n) return { now: 0, target: 0, trend: 'steady', parts: [] };
   const c = w.cal || calendar(w), all = people.map(v => moodParts(w, v, c));
   const ids = Object.keys(LABELS).filter(id => all.some(ps => ps.some(p => p.id === id)));
-  const valueOf = (ps, id) => ps.find(p => p.id === id)?.value ?? 0;
-  const values = roundTogether(ids.map(id => all.reduce((s, ps) => s + valueOf(ps, id), 0) / n));
+  const valOf = (ps, id) => ps.find(p => p.id === id)?.value ?? 0;
+  const values = roundTogether(ids.map(id => all.reduce((s, ps) => s + valOf(ps, id), 0) / n));
   const many = f => all.filter(f).length;
   const missing = 3 - Math.round(people.reduce((s, v) => s + Math.min(3, mealKinds(v)), 0) / n);
-  const far = many(ps => !valueOf(ps, 'pole'));
+  const far = many(ps => !valOf(ps, 'pole'));
   const notes = {
     base: '',
-    home: count(many(ps => valueOf(ps, 'home') < 0), 'has no bed', 'have no bed'),
-    food: count(many(ps => valueOf(ps, 'food') < 0), 'is hungry', 'are hungry'),
+    home: count(many(ps => valOf(ps, 'home') < 0), 'has no bed', 'have no bed'),
+    food: count(many(ps => valOf(ps, 'food') < 0), 'is hungry', 'are hungry'),
     meals: missing > 0 ? `${missing} more ${missing === 1 ? 'kind' : 'kinds'} of food would help` : '',
-    warmth: count(many(ps => valueOf(ps, 'warmth') < 0), 'is cold', 'are cold'),
-    work: count(many(ps => !valueOf(ps, 'work')), 'has no job', 'have no job'),
+    warmth: count(many(ps => valOf(ps, 'warmth') < 0), 'is cold', 'are cold'),
+    work: count(many(ps => !valOf(ps, 'work')), 'has no job', 'have no job'),
     pole: far === n ? 'nobody lives near one' : count(far, 'lives too far from one', 'live too far from one'),
   };
   const now = Math.round(w.happiness); // the same number the top bar shows

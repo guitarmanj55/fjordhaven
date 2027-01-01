@@ -1,18 +1,21 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { N, STEP, DAY, BUILDINGS, BUILD_ORDER, SCENARIOS, SEASON_NAMES } from './sim/data.js';
-import { createWorld, step, calendar, pop, beds, foodTotal, residentsOf, workersOf } from './sim/world.js';
+import { N, STEP, DAY, BUILDINGS, BUILD_ORDER, SCENARIOS, SEASON_NAMES, RES, FOOD_GOODS, MATERIAL_GOODS } from './sim/data.js';
+import { createWorld, step, calendar, pop, beds, residentsOf, workersOf } from './sim/world.js';
 import { checkPlace, place, demolish, byId, canAfford, refund } from './sim/buildings.js';
 import { groundAt } from './sim/map.js';
 import { targetsInReach } from './sim/villagers.js';
 import { serialize, deserialize, saveSchema } from './sim/save.js';
 import { View } from './render/view.js';
 import { Cam } from './ui/camera.js';
+import { setAccepts, acceptOnly } from './sim/stores.js';
+import { goodsBar, storePanel, moodPanel, moodWhy, goalsPanel } from './ui/panels.js';
 import * as audio from './audio.js';
 
 const $ = id => document.getElementById(id);
 const SAVE = 'fjordhaven_save_v1', PREFS = 'fjordhaven_prefs_v1';
+const SAVE_BEFORE = 'fjordhaven_save_before_stores', SAVE_UNREADABLE = 'fjordhaven_save_unreadable';
 const ICONS = { cottage: '🏠', woodcutter: '🪓', forager: '🫐', fisher: '🎣', quarry: '⛏️', sawmill: '🪚', farm: '🌾', bakehouse: '🍞', storehouse: '📦', pole: '🌸' };
-const RES_ICON = { logs: '🪵', planks: '🪚', stone: '🪨', food: '🐟', grain: '🌾' };
+
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -46,7 +49,7 @@ resize();
 let w = null, mode = 'title', speed = 1, acc = 0, last = performance.now(), saveT = 0, hudT = 0;
 let sel = null, placing = null;
 // for checks in the browser; the game itself does not use it
-window.__fjordDbg = { cam, view, get placing() { return placing; }, get sel() { return sel; }, get mode() { return mode; } };
+window.__fjordDbg = { cam, view, get placing() { return placing; }, get sel() { return sel; }, set sel(v) { select(v); }, get mode() { return mode; } };
 
 function startWorld(world, fresh) {
   w = world;
@@ -54,10 +57,11 @@ function startWorld(world, fresh) {
   view.setWorld(w);
   const hall = byId(w, w.hall);
   cam.focus(hall.x, hall.z, window.innerWidth < window.innerHeight ? 34 : 24); cam.x = cam.tx; cam.z = cam.tz; cam.dist = cam.tdist;
-  sel = null; placing = null; speed = 1; acc = 0;
+  select(null); placing = null; speed = 1; acc = 0;
+  for (const k of ['goals', 'mood', 'banner']) $(k).hidden = true;
   $('title').hidden = true; $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false;
   mode = 'play';
-  buildBar(); refreshHud(true); showInfo();
+  buildBar(); refreshHud();
   setSpeedLabel();
   if (fresh) { save(); toast(SCENARIOS[w.scenario].blurb, 'info'); }
 }
@@ -91,7 +95,9 @@ function renderTitle() {
   }
   const has = !!store.get(SAVE);
   $('continueBtn').hidden = !has;
+  titleNote('');
 }
+function titleNote(text) { $('titleNote').textContent = text; $('titleNote').hidden = !text; }
 $('continueBtn').onclick = () => {
   audio.unlock();
   const saved = store.get(SAVE);
@@ -119,15 +125,11 @@ $('endLeave').onclick = toTitle;
 const SPEEDS = [1, 2, 4];
 $('speedBtn').onclick = () => { speed = speed === 0 ? 1 : SPEEDS[(SPEEDS.indexOf(speed) + 1) % 3]; setSpeedLabel(); audio.sfx.tap(); };
 function setSpeedLabel() { $('speedBtn').textContent = speed === 1 ? '▶' : speed === 2 ? '▶▶' : '▶▶▶'; $('speedBtn').style.fontSize = speed === 1 ? '18px' : '13px'; }
-$('goalsBtn').onclick = () => { $('goals').hidden = !$('goals').hidden; refreshGoals(); audio.sfx.tap(); };
-
 // ---- toasts ----
 function toast(text, kind = 'info') {
   const box = $('toasts'), el = document.createElement('div');
   el.className = 'toast ' + kind; el.textContent = text;
   box.appendChild(el);
-  // Under the top bar, however many rows it wraps to, so a message never hides the buttons
-  box.style.top = document.querySelector('.top').getBoundingClientRect().bottom + 8 + 'px';
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => el.remove(), 6000);
 }
@@ -148,7 +150,7 @@ function buildBar() {
 
 function startPlacing(kind) {
   audio.unlock(); audio.sfx.tap();
-  sel = null; showInfo();
+  select(null);
   const B = BUILDINGS[kind];
   const p = cam.pick(window.innerWidth / 2, window.innerHeight * 0.45, [view.terrain.mesh]);
   placing = { kind, x: p ? snap(p.x, B.w) : cam.x, z: p ? snap(p.z, B.d) : cam.z, rot: 0 };
@@ -187,7 +189,7 @@ $('placeYes').onclick = () => {
   if (canAfford(w, BUILDINGS[kind].cost) && BUILDINGS[kind].workers === undefined) {
     placing.x += 2.5; updatePlacing();
   } else stopPlacing();
-  refreshHud(true);
+  refreshHud();
 };
 
 // ---- picking ----
@@ -207,100 +209,140 @@ cam.onTap = (sx, sy) => {
     const d = Math.hypot(s.x - sx, s.y - sy);
     if (d < bd && !s.behind) { bd = d; best = v; }
   }
-  if (best) { sel = { type: 'villager', id: best.id }; audio.sfx.tap(); showInfo(); return; }
+  if (best) { select({ type: 'villager', id: best.id }); audio.sfx.tap(); return; }
   const p = cam.pick(sx, sy, [view.terrain.mesh, ...[...view.buildings.values()].map(g => g.userData.body)]);
   // buildings are picked through their meshes
   const hit = cam.ray.intersectObjects([...view.buildings.values()].map(g => g.userData.body), false)[0];
   if (hit) {
     const g = [...view.buildings.values()].find(g => g.userData.body === hit.object);
-    sel = { type: 'building', id: g.userData.id }; audio.sfx.tap(); showInfo(); return;
+    select({ type: 'building', id: g.userData.id }); audio.sfx.tap(); return;
   }
   if (p) {
     const i = Math.floor(p.z) * N + Math.floor(p.x);
-    if (w.occ[i]) { sel = { type: 'building', id: w.occ[i] }; showInfo(); return; }
+    if (w.occ[i]) { select({ type: 'building', id: w.occ[i] }); return; }
   }
-  sel = null; showInfo();
+  select(null);
 };
 
-// ---- info panel ----
-const bar = (label, v, cls = '') => `<span>${label}</span><div class="bar ${cls} ${v < 25 ? 'lowb' : ''}"><i style="width:${Math.max(2, v)}%"></i></div>`;
+// ---- panels ----
+// Goals, happiness and the villager or building panel: one open at a time.
+// A panel is never redrawn while a finger is on it, or the tap would land on a button that has just been replaced.
+let touching = false, whyOpen = false, sureDemolish = 0;
+const shown = new WeakMap();
+function setHtml(el, html) {
+  if (touching || shown.get(el) === html) return;
+  shown.set(el, html);
+  el.innerHTML = html;
+}
+for (const id of ['info', 'goals', 'mood']) $(id).addEventListener('pointerdown', () => { touching = true; });
+// the click comes just after the finger lifts, so wait for it
+for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, () => setTimeout(() => { touching = false; }, 60));
+
+function openTop(id) {
+  for (const k of ['goals', 'mood']) $(k).hidden = k !== id || !$(k).hidden;
+  if (!$(id).hidden) select(null);
+  refreshTop();
+  audio.sfx.tap();
+}
+function refreshTop() {
+  if (!w) return;
+  if (!$('goals').hidden) setHtml($('goals'), closeX + goalsPanel(w));
+  if (!$('mood').hidden) setHtml($('mood'), closeX + moodPanel(w));
+}
+const closeX = '<button type="button" class="x" data-act="close" aria-label="Close">✕</button>';
+$('goalsBtn').onclick = () => openTop('goals');
+$('moodBtn').onclick = () => openTop('mood');
+for (const id of ['goals', 'mood']) $(id).addEventListener('click', e => { if (e.target.closest('[data-act="close"]')) $(id).hidden = true; });
+
+function select(next) {
+  sel = next; whyOpen = false; sureDemolish = 0;
+  if (sel) { $('goals').hidden = true; $('mood').hidden = true; }
+  $('info').scrollTop = 0;
+  showInfo();
+}
+
+const bar = (label, v, cls = '') => `<span>${label}</span><div class="bar ${cls} ${v < 25 ? 'lowb' : ''}"><i style="width:${Math.max(2, Math.round(v))}%"></i></div>`;
 function showInfo() {
   const el = $('info');
-  if (!sel || !w) { el.hidden = true; return; }
-  el.hidden = false;
-  if (sel.type === 'villager') {
-    const v = w.villagers.find(x => x.id === sel.id);
-    if (!v) { sel = null; el.hidden = true; return; }
-    const job = v.job && byId(w, v.job), home = v.home && byId(w, v.home);
-    el.innerHTML = `<button class="x" id="infoX">✕</button><h3>${v.name}</h3>
-      <div class="sub">${job ? BUILDINGS[job.kind].name : 'No job'} · ${home ? 'lives in a cottage' : 'sleeps in the hall'}${v.leaving ? ' · leaving' : ''}</div>
-      <div class="bars">${bar('Food', v.hunger)}${bar('Warmth', v.warmth, 'warm')}${bar('Mood', v.joy, 'joy')}</div>
-      <div class="quote">“${v.think}”</div>`;
-  } else {
-    const b = byId(w, sel.id);
-    if (!b) { sel = null; el.hidden = true; return; }
-    const B = BUILDINGS[b.kind];
-    const ws = workersOf(w, b), rs = residentsOf(w, b);
-    let html = `<button class="x" id="infoX">✕</button><h3>${ICONS[b.kind] || '🛖'} ${B.name}</h3><div class="sub">${B.desc}</div>`;
-    if (!b.built) html += `<div class="note">Under construction: ${Math.round(b.progress / B.build * 100)}%</div>`;
-    else {
-      if (b.note) html += `<div class="note">${b.note}</div>`;
-      if (B.workers) html += `<div class="row"><span>Workers: <b>${ws.length}/${b.want}</b>${ws.length ? ' (' + ws.map(v => v.name).join(', ') + ')' : ''}</span></div><div class="row" style="margin:6px 0"><button class="sm" id="wMinus">− worker</button><button class="sm" id="wPlus">+ worker</button></div>`;
-      if (B.beds) html += `<div class="sub">Home to: ${rs.length ? rs.map(v => v.name).join(', ') : 'nobody yet'} (${rs.length}/${B.beds})${b.heated ? '' : ' · <span style="color:#ff9a8a">cold!</span>'}</div>`;
-      if (B.radius && B.target) { const t = targetsInReach(w, b.kind, b.x, b.z); if (t) html += `<div class="sub">${t.n} ${t.what} in reach.</div>`; }
-      if (b.kind === 'farm') html += `<div class="sub">${b.fields.length} fields. ${b.fields.filter(i => w.crop[i] === 2).length} ripe.</div>`;
-    }
-    if (b.kind !== 'hall') {
-      const r = Object.entries(b.built ? refund(b.kind) : B.cost).map(([k, n]) => `${n} ${k}`).join(', ');
-      html += `<div class="row" style="margin-top:6px"><button class="sm danger" id="demo">Pull down${r ? ' (+' + r + ')' : ''}</button></div>`;
-    }
-    el.innerHTML = html;
-    const plus = $('wPlus'), minus = $('wMinus');
-    if (plus) plus.onclick = () => { if (b.want < B.workers + 2) b.want++; audio.sfx.tap(); showInfo(); };
-    if (minus) minus.onclick = () => { if (b.want > 0) b.want--; audio.sfx.tap(); showInfo(); };
-    const demo = $('demo');
-    if (demo) demo.onclick = () => {
-      if (demo.dataset.sure) { demolish(w, b); sel = null; audio.sfx.deny(); showInfo(); refreshHud(true); return; }
-      demo.dataset.sure = 1; demo.textContent = 'Tap again to confirm';
-    };
-  }
-  $('infoX').onclick = () => { sel = null; showInfo(); };
+  const it = sel && w && (sel.type === 'villager' ? w.villagers.find(x => x.id === sel.id) : byId(w, sel.id));
+  if (!it) sel = null;
+  el.hidden = !it;
+  if (it) setHtml(el, closeX + (sel.type === 'villager' ? villagerInfo(it) : buildingInfo(it)));
 }
+
+function villagerInfo(v) {
+  const job = v.job && byId(w, v.job), home = v.home && byId(w, v.home);
+  return `<h3>${v.name}</h3>
+    <div class="sub">${job ? BUILDINGS[job.kind].name : 'No job'} · ${home ? 'lives in a cottage' : 'sleeps in the hall'}${v.leaving ? ' · leaving' : ''}</div>
+    <div class="bars">${bar('Food', v.hunger)}${bar('Warmth', v.warmth, 'warm')}${bar('Mood', v.joy, 'joy')}</div>
+    <div class="quote">“${v.think}”</div>
+    <div class="row"><button type="button" class="sm" data-act="why" aria-expanded="${whyOpen}">${whyOpen ? 'Hide reasons' : 'Why this mood?'}</button></div>
+    ${whyOpen ? moodWhy(w, v) : ''}`;
+}
+
+function buildingInfo(b) {
+  const B = BUILDINGS[b.kind], ws = workersOf(w, b), rs = residentsOf(w, b);
+  let html = `<h3>${ICONS[b.kind] || '🛖'} ${B.name}</h3><div class="sub">${B.desc}</div>`;
+  if (!b.built) html += `<div class="note">Under construction: ${Math.round(b.progress / B.build * 100)}%</div>`;
+  else {
+    if (b.note) html += `<div class="note">${b.note}</div>`;
+    if (B.storage) html += storePanel(b);
+    if (B.workers) html += `<div class="row"><span>Workers: <b>${ws.length}/${b.want}</b>${ws.length ? ' (' + ws.map(v => v.name).join(', ') + ')' : ''}</span></div><div class="row" style="margin:6px 0"><button type="button" class="sm" data-act="fewer">− worker</button><button type="button" class="sm" data-act="more">+ worker</button></div>`;
+    if (B.beds) html += `<div class="sub">Home to: ${rs.length ? rs.map(v => v.name).join(', ') : 'nobody yet'} (${rs.length}/${B.beds})${b.heated ? '' : ' · <span style="color:#ff9a8a">cold!</span>'}</div>`;
+    if (B.radius && B.target) { const t = targetsInReach(w, b.kind, b.x, b.z); if (t) html += `<div class="sub">${t.n} ${t.what} in reach.</div>`; }
+    if (b.kind === 'farm') html += `<div class="sub">${b.fields.length} fields. ${b.fields.filter(i => w.crop[i] === 2).length} ripe.</div>`;
+  }
+  if (b.kind !== 'hall') {
+    const r = Object.entries(b.built ? refund(b.kind) : B.cost).map(([k, n]) => `${n} ${k}`).join(', ');
+    html += `<div class="row" style="margin-top:6px"><button type="button" class="sm danger" data-act="demolish">${sureDemolish === b.id ? 'Tap again to confirm' : `Pull down${r ? ' (+' + r + ')' : ''}`}</button></div>`;
+  }
+  return html;
+}
+
+const ONLY = { all: RES, food: FOOD_GOODS, materials: MATERIAL_GOODS };
+$('info').addEventListener('click', e => {
+  const hit = e.target.closest('[data-act], [data-good], [data-only]');
+  if (!hit || !sel || !w) return;
+  touching = false;
+  const { act, good, only } = hit.dataset, b = sel.type === 'building' && byId(w, sel.id);
+  if (act === 'close') { select(null); return; }
+  if (act === 'why') whyOpen = !whyOpen;
+  if (b) {
+    if (good) setAccepts(b, [good], !b.accepts[good]);
+    if (only) acceptOnly(b, ONLY[only]);
+    if (act === 'more' && b.want < BUILDINGS[b.kind].workers + 2) b.want++;
+    if (act === 'fewer' && b.want > 0) b.want--;
+    if (act === 'demolish') {
+      if (sureDemolish === b.id) { demolish(w, b); audio.sfx.deny(); select(null); refreshHud(); save(); return; }
+      sureDemolish = b.id;
+    }
+    if (good || only) save();
+  }
+  audio.sfx.tap();
+  showInfo();
+});
 
 // ---- hud ----
-function refreshGoals() {
-  const el = $('goals');
-  if (el.hidden || !w) return;
-  const sc = SCENARIOS[w.scenario];
-  el.innerHTML = `<h3>${sc.name}</h3>` + (sc.goals.length ? sc.goals.map((g, k) => `<div class="g ${w.goals[k] ? 'done' : ''}">${w.goals[k] ? '✔' : '○'} ${g.text}</div>`).join('') : '<div class="g">No goals. Build what you like.</div>');
-}
-
-function refreshHud(force) {
+function refreshHud() {
   if (!w) return;
-  const food = foodTotal(w), cal = calendar(w);
-  const items = [['logs', w.stock.logs], ['planks', w.stock.planks], ['stone', w.stock.stone], ['food', food], ['grain', w.stock.grain]];
-  const firewoodLow = cal.season >= 2 && w.stock.logs < 6, foodLow = food < pop(w) * 2;
-  $('res').innerHTML = items.filter(([k, n]) => k !== 'grain' || n > 0 || w.everBuilt.farm).map(([k, n]) =>
-    `<span class="chip ${(k === 'food' && foodLow) || (k === 'logs' && firewoodLow) ? 'low' : ''}" title="${k}">${RES_ICON[k]}<b>${n}</b></span>`).join('');
-  $('res').title = `Fish ${w.stock.fish}, berries ${w.stock.berries}, bread ${w.stock.bread}`;
+  const cal = calendar(w);
+  setHtml($('res'), goodsBar(w));
   $('date').textContent = `${SEASON_NAMES[cal.season]} · day ${cal.dayOfSeason + 1}/${cal.seasonLen} · Y${cal.year}`;
   const dot = $('sunDot');
   dot.style.left = `${cal.frac * 100}%`; dot.className = cal.night ? 'night' : '';
-  $('people').textContent = `👥 ${pop(w)}/${beds(w)} beds · ☺ ${Math.round(w.happiness)}%`;
-  for (const b of $('buildbar').children) {
-    const k = b.dataset.k;
-    b.classList.toggle('off', !canAfford(w, BUILDINGS[k].cost));
-  }
-  refreshGoals();
-  if (sel) showInfoLive();
+  $('people').textContent = `👥 ${pop(w)}/${beds(w)} beds · ☺ ${Math.round(w.happiness)}% ›`;
+  for (const b of $('buildbar').children) b.classList.toggle('off', !canAfford(w, BUILDINGS[b.dataset.k].cost));
+  refreshTop();
+  if (sel) showInfo();
 }
 
-// refresh numbers in the info panel without rebuilding its buttons mid-tap
-let infoT = 0;
-function showInfoLive() {
-  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#info')) return;
-  infoT += 1;
-  if (sel.type === 'villager' || infoT % 2 === 0) showInfo();
+// A finished chapter: shown for a moment, without stopping the game.
+let bannerT = 0;
+function banner(text) {
+  const el = $('banner');
+  el.textContent = text; el.hidden = false;
+  clearTimeout(bannerT);
+  bannerT = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
 // ---- events ----
@@ -315,6 +357,7 @@ function handleEvents() {
       case 'landed': audio.sfx.landed(); break;
       case 'craft': audio.sfx.craft(); break;
       case 'goal': audio.sfx.goal(); break;
+      case 'chapter': audio.sfx.goal(); banner(e.last ? `${e.name} complete. Fjordhaven is thriving.` : `${e.name} complete. Next: ${e.next}`); break;
       case 'won': audio.sfx.won(); showEnd(true); break;
       case 'lost': audio.sfx.bad(); showEnd(false); break;
     }
@@ -325,9 +368,9 @@ function handleEvents() {
 function showEnd(won) {
   mode = 'end';
   $('end').hidden = false;
-  $('endTitle').textContent = won ? 'The village is safe' : 'The village has fallen silent';
+  $('endTitle').textContent = won ? 'Village complete' : 'The village has fallen silent';
   $('endText').textContent = won
-    ? `Every goal reached with ${pop(w)} villagers. You can keep building as long as you like.`
+    ? `The village is safe, with ${pop(w)} villagers. Haven is next if you want to keep building.`
     : 'Everyone has gone. Try again with more food and firewood stored before winter.';
   $('endKeep').hidden = !won;
   if (!won) store.set(SAVE, '');

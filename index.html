@@ -18,21 +18,25 @@
   <canvas id="view" aria-label="Village"></canvas>
 
   <div id="hud" hidden>
+    <div id="topStack">
     <div class="top">
       <div class="res" id="res"></div>
-      <div class="clock">
-        <div id="date"></div>
-        <div class="sunbar"><i id="sunDot"></i></div>
-        <div id="people"></div>
-      </div>
+      <button type="button" id="moodBtn" class="clock">
+        <span id="date"></span>
+        <span class="sunbar"><i id="sunDot"></i></span>
+        <span id="people"></span>
+      </button>
       <div class="ctl">
         <button type="button" id="goalsBtn" class="round" aria-label="Goals">★</button>
         <button type="button" id="speedBtn" class="round" aria-label="Speed">▶</button>
         <button type="button" id="menuBtn" class="round" aria-label="Menu">☰</button>
       </div>
     </div>
-    <div id="toasts"></div>
     <div id="goals" class="card" hidden></div>
+    <div id="mood" class="card" hidden></div>
+    <div id="banner" role="status" hidden></div>
+    <div id="toasts"></div>
+    </div>
     <div id="info" class="card" hidden></div>
     <div id="place" hidden>
       <div id="placeMsg"></div>
@@ -51,6 +55,7 @@
     <div class="panel">
       <h1>Fjordhaven</h1>
       <p class="tag">Settle a Nordic fjord. Let the village grow its own paths.</p>
+      <p id="titleNote" class="tag" role="status" hidden></p>
       <div id="scenarios"></div>
       <button type="button" id="continueBtn" class="btn" hidden>Continue your village</button>
       <details>
