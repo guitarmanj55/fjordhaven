@@ -1,6 +1,6 @@
 # Solid village release: stores, goods bar, happiness, goal chapters
 
-Status: awaiting approval. Nothing is built yet.
+Status: approved by Oli on 2027-01-01, with Free Settlement left without chapters.
 
 Items marked **(call)** were Claude's choice, not something Oli asked for. Change any of them.
 
@@ -119,7 +119,7 @@ Next: Hamlet
 | Village | 20 villagers; 70% happiness; 3 kinds of food in store | survive a second winter; 60% happiness |
 | Haven | 30 villagers; 80% happiness; survive 3 winters; 20 tiles of cobbled road | 25 villagers; 75% happiness; survive 3 winters |
 
-- Free Settlement uses the First Winters chapters as optional milestones, with no win screen.
+- Free Settlement has no chapters, goals or win screen, as now. Its goals panel keeps the line "No goals. Build what you like."
 - All of today's goals are kept. The numbers are starting points, to be tuned with the scripted player. If a goal proves unreachable, lower the goal; don't change the game's difficulty.
 - A goal counts as soon as it is met, even in a later chapter, and stays done afterwards.
 - Happiness goals keep today's rule of needing at least 8 villagers.
