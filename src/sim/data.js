@@ -20,6 +20,13 @@ export const WALK = 1.5;          // tiles per second on open ground
 export const HUNGER_DAYS = 2;   // a full stomach empties in this many days
 export const EAT_BELOW = 45;
 
+// How much each thing adds to or takes from a villager's mood (the Midsummer Pole's joy is with the building).
+export const MOOD = {
+  base: 50, home: 12, noHome: -18, fed: 8, hungry: -8, starving: -25,
+  meals: [0, 6, 12], // one, two, three kinds among the last four meals
+  warm: 4, chilly: -10, freezing: -25, work: 4,
+};
+
 // Tile types
 export const T = { DEEP: 0, WATER: 1, SAND: 2, GRASS: 3, ROCKY: 4, MOUNTAIN: 5 };
 

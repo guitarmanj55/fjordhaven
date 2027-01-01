@@ -5,6 +5,7 @@ import { idx, inMap, isWater } from './map.js';
 import { findPath, passable, speedOn } from './path.js';
 import { finish, byId } from './buildings.js';
 import { hash01, rand } from './rng.js';
+import { moodParts, moodTarget } from './mood.js';
 import { nearestStore, storesOf, takeGoods, putIn } from './stores.js';
 import { calendar, foodTotal, dropPlan } from './world.js';
 
@@ -375,17 +376,7 @@ const DO = {
 // Once a second: happiness, and whether anyone has had enough.
 export function villagerSecond(w, v, c) {
   if (v.leaving) return;
-  let target = 50;
-  target += v.home ? 12 : -18;
-  target += v.hunger > 30 ? 8 : v.hunger > 10 ? -8 : -25;
-  const kinds = new Set(v.meals).size;
-  target += kinds >= 3 ? 12 : kinds === 2 ? 6 : 0;
-  if (c.season === 3 || v.warmth < 100) target += v.warmth > 50 ? 4 : v.warmth > 15 ? -10 : -25;
-  if (v.job) target += 4;
-  const home = homeOf(w, v);
-  if (w.buildings.some(b => b.kind === 'pole' && b.built && Math.hypot(b.x - home.x, b.z - home.z) <= BUILDINGS.pole.radius)) target += BUILDINGS.pole.joy;
-  target = Math.max(0, Math.min(100, target));
-  v.joy += (target - v.joy) * 0.05;
+  v.joy += (moodTarget(moodParts(w, v, c)) - v.joy) * 0.05;
   v.sadT = v.joy < 22 ? v.sadT + 1 : 0;
   if (v.starve > 0 && !v.warned) { v.warned = true; w.msg(`${v.name} is starving.`, 'warn'); }
   else if (v.coldT > 0 && !v.warned) { v.warned = true; w.msg(`${v.name} is freezing.`, 'warn'); }
