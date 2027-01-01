@@ -25,7 +25,7 @@ export function speedOn(w, i) {
   return s;
 }
 
-let gScore = new Float32Array(N * N), from = new Int32Array(N * N), stamp = new Uint32Array(N * N), closed = new Uint32Array(N * N);
+const gScore = new Float32Array(N * N), from = new Int32Array(N * N), stamp = new Uint32Array(N * N), closed = new Uint32Array(N * N);
 let gen = 0;
 const heap = [];
 

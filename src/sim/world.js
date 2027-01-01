@@ -1,5 +1,5 @@
 // The world: state, calendar and the fixed-step update. Pure: no DOM, no Math.random.
-import { N, STEP, DAY, SCENARIOS, NAMES, BUILDINGS, FOODS, WORK_START, WORK_END } from './data.js';
+import { N, STEP, DAY, SCENARIOS, BUILDINGS, FOODS, WORK_START, WORK_END } from './data.js';
 import { makeRng, rand, randInt } from './rng.js';
 import { generate, findHallSpot, prepareStart, idx, V, isWater, inMap } from './map.js';
 import { place, finish } from './buildings.js';

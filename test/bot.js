@@ -11,8 +11,8 @@ export function findSpot(w, kind, minTargets = 0) {
   for (let r = 3; r < 22; r++) {
     for (let a = 0; a < 24; a++) {
       const ang = (a / 24) * Math.PI * 2;
-      let x = Math.round(hall.x + Math.cos(ang) * r) + (B.w % 2 ? 0.5 : 0);
-      let z = Math.round(hall.z + Math.sin(ang) * r) + (B.d % 2 ? 0.5 : 0);
+      const x = Math.round(hall.x + Math.cos(ang) * r) + (B.w % 2 ? 0.5 : 0);
+      const z = Math.round(hall.z + Math.sin(ang) * r) + (B.d % 2 ? 0.5 : 0);
       if (x < 2 || z < 2 || x > N - 2 || z > N - 2) continue;
       const rot = 0;
       const c = checkPlace(w, kind, x, z, rot, true);

@@ -21,7 +21,7 @@ export class Cam {
     const k = 1 - Math.exp(-dt * 10);
     this.x += (this.tx - this.x) * k; this.z += (this.tz - this.z) * k;
     this.dist += (this.tdist - this.dist) * k;
-    let dy = this.tyaw - this.yaw; this.yaw += dy * k;
+    const dy = this.tyaw - this.yaw; this.yaw += dy * k;
     const y = getH ? Math.max(0, getH(this.x, this.z)) : 0;
     const cp = Math.cos(this.pitch);
     this.cam.position.set(this.x + Math.sin(this.yaw) * cp * this.dist, y + Math.sin(this.pitch) * this.dist, this.z + Math.cos(this.yaw) * cp * this.dist);

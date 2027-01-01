@@ -18,6 +18,8 @@ jobs:
           node-version: 24
       - name: Hygiene check (syntax, secrets, conflict markers)
         run: node scripts/check.mjs
+      - name: Lint (Biome, pinned; config in biome.json)
+        run: npx --yes @biomejs/biome@2.6.7 lint .
       - name: Install
         run: |
           if [ -f package-lock.json ]; then npm ci; fi

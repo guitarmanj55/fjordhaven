@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { N, STEP, DAY, BUILDINGS, BUILD_ORDER, SCENARIOS, SEASON_NAMES, FOODS } from './sim/data.js';
+import { N, STEP, DAY, BUILDINGS, BUILD_ORDER, SCENARIOS, SEASON_NAMES } from './sim/data.js';
 import { createWorld, step, calendar, pop, beds, foodTotal, residentsOf, workersOf } from './sim/world.js';
 import { checkPlace, place, demolish, byId, canAfford, refund } from './sim/buildings.js';
 import { groundAt } from './sim/map.js';
@@ -18,7 +18,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
 };
-let prefs = { sound: true, shadows: true, ...(() => { try { return JSON.parse(store.get(PREFS)) || {}; } catch { return {}; } })() };
+const prefs = { sound: true, shadows: true, ...(() => { try { return JSON.parse(store.get(PREFS)) || {}; } catch { return {}; } })() };
 const savePrefs = () => store.set(PREFS, JSON.stringify(prefs));
 
 // ---- renderer ----
