@@ -5,7 +5,8 @@ import { groundAt } from '../sim/map.js';
 import { hash01 } from '../sim/rng.js';
 import { calendar, snowCover, SHIP_IN, SHIP_STAY } from '../sim/world.js';
 import { Terrain } from './terrain.js';
-import { buildingModel, scaffoldGeo, natureGeos, villagerGeos, shipGeo } from './models.js';
+import { storesOf, pilesFor } from '../sim/stores.js';
+import { buildingModel, scaffoldGeo, natureGeos, pileGeos, villagerGeos, shipGeo } from './models.js';
 
 const hex = h => new THREE.Color(h);
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -54,6 +55,12 @@ export class View {
     this.makeNature();
     this.makePeople();
     this.makeFx();
+    this.piles = {};
+    for (const [k, geo] of Object.entries(pileGeos())) {
+      const m = this.piles[k] = instanced(geo, this.mat, 64);
+      m.instanceColor.array.fill(1);
+      this.scene.add(m);
+    }
   }
 
   setShadows(on) { this.renderer.shadowMap.enabled = on; this.sun.castShadow = on; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
@@ -63,6 +70,7 @@ export class View {
     if (this.terrain) this.terrain.build(w); else this.terrain = new Terrain(this.scene, w);
     for (const g of this.buildings.values()) this.scene.remove(g);
     this.buildings.clear();
+    this.pileKey = ''; this.pileT = 99;
     this.treeVer = -1; this.colorT = 99; this.colorKey = '';
     this.syncBuildings(w);
     this.syncNature(w);
@@ -140,6 +148,27 @@ export class View {
     const set = (m, n) => { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
     set(this.pineTrunk, p); set(this.pineCrown, p); set(this.birchTrunk, b); set(this.birchCrown, b);
     set(this.rocks, r); set(this.bushes, u); set(this.berries, be); set(this.fields, f); set(this.tufts, f);
+  }
+
+  // Goods stacked against the sides of each store, never by the door. Only redrawn when a pile changes size.
+  syncPiles(w, dt) {
+    this.pileT += dt;
+    if (this.pileT < 0.5) return;
+    this.pileT = 0;
+    const stores = storesOf(w).slice(0, 64).map(b => ({ b, piles: pilesFor(b) }));
+    const key = w.terrainVer + '|' + stores.map(({ b, piles }) => b.id + ':' + piles.map(p => p.k + p.size).join()).join('|');
+    if (key === this.pileKey) return;
+    this.pileKey = key;
+    for (const m of Object.values(this.piles)) m.count = 0;
+    for (const { b, piles } of stores) {
+      const B = BUILDINGS[b.kind], c = Math.cos(b.rot), s = Math.sin(b.rot);
+      piles.forEach(({ k, size }, i) => {
+        const lx = (i % 2 ? 1 : -1) * (B.w / 2 + (b.kind === 'hall' ? 0.45 : 0.1)), lz = (i < 2 ? -0.28 : 0.2) * B.d, m = this.piles[k];
+        const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c;
+        compose(m, m.count++, x, groundAt(w, x, z), z, b.rot, [0, 0.65, 0.9, 1.15][size]);
+      });
+    }
+    for (const m of Object.values(this.piles)) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 
   syncBuildings(w) {
@@ -428,6 +457,7 @@ export class View {
     this.natureT = (this.natureT || 0) + dt;
     this.terrain.animateWater(this.t);
     this.syncBuildings(w);
+    this.syncPiles(w, dt);
     this.syncPeople(w, alpha);
     this.updateSmoke(w, dt, L);
   }

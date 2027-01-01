@@ -1,12 +1,13 @@
 // Network-first so updates show up straight away; the cache keeps it working offline.
-const CACHE = 'fjordhaven-v7';
+const CACHE = 'fjordhaven-v8';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'vendor/three.module.min.js',
   'src/main.js', 'src/audio.js',
-  'src/ui/camera.js',
+  'src/ui/camera.js', 'src/ui/panels.js',
   'src/render/view.js', 'src/render/terrain.js', 'src/render/models.js',
   'src/sim/data.js', 'src/sim/rng.js', 'src/sim/noise.js', 'src/sim/map.js', 'src/sim/path.js', 'src/sim/buildings.js',
-  'src/sim/villagers.js', 'src/sim/world.js', 'src/sim/save.js', 'test/bot.js',
+  'src/sim/villagers.js', 'src/sim/world.js', 'src/sim/save.js',
+  'src/sim/stores.js', 'src/sim/mood.js', 'src/sim/goals.js', 'test/bot.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

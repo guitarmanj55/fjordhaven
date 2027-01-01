@@ -58,7 +58,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .crate .ci { font-size: 19px; } .crate small { font-size: 12px; }
 .row.thirds { margin-top: 8px; flex-wrap: nowrap; } .row.thirds .sm { flex: 1; padding: 7px 4px; }
 #info { position: absolute; left: calc(var(--sal) + 8px); right: calc(var(--sar) + 8px); bottom: calc(max(var(--sab), 10px) + 92px); max-width: 470px; margin: 0 auto; max-height: calc(var(--screen-h) - var(--sat) - max(var(--sab), 10px) - 92px - 120px); }
-@media (max-height: 460px) { #info { max-height: calc(var(--screen-h) - var(--sat) - max(var(--sab), 10px) - 92px - 62px); } }
+/* on its side the phone is short: panels keep to the right, messages to the left */
+@media (max-height: 460px) {
+  #info { max-height: calc(var(--screen-h) - var(--sat) - max(var(--sab), 10px) - 92px - 62px); max-width: 440px; margin: 0 0 0 auto; }
+  #toasts { position: absolute; left: 0; top: 62px; width: min(290px, calc(100% - 450px)); }
+}
 #info h3 { margin: 0; font-size: 17px; } #info .sub { color: var(--dim); font-size: 13px; margin: 2px 0 6px; }
 #info .note { color: var(--gold); font-size: 13px; margin-bottom: 4px; }
 .card .x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; background: none; font-size: 18px; color: var(--dim); z-index: 2; }

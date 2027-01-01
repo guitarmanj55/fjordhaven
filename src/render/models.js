@@ -255,6 +255,27 @@ export function natureGeos() {
   return { pineTrunk, pineCrown: pc.geometry(), birchTrunk, birchCrown: bc.geometry(), rock, bush, berries: bk.geometry(), field, tufts: tk.geometry() };
 }
 
+// ---- goods stacked outside stores: one small pile each, drawn larger as the store fills ----
+export function pileGeos() {
+  const H = Math.PI / 2;
+  const logs = new Kit(), planks = new Kit(), stone = new Kit(), grain = new Kit(), fish = new Kit(), berries = new Kit(), bread = new Kit();
+  for (const [x, y] of [[-0.11, 0.1], [0.11, 0.1], [0, 0.28]]) logs.cyl(0.1, 0.1, 0.6, C.timber, x, y, 0, 7, H).cyl(0.075, 0.075, 0.62, C.woodLight, x, y, 0, 7, H);
+  for (let i = 0; i < 4; i++) planks.box(0.34, 0.06, 0.6, i % 2 ? C.woodLight : C.straw, i % 2 ? 0.02 : -0.02, i * 0.075, 0);
+  for (const [x, y, z, r] of [[-0.13, 0.11, -0.1, 0.16], [0.14, 0.1, -0.05, 0.15], [0, 0.1, 0.16, 0.15], [0.01, 0.27, 0, 0.14]]) stone.ico(r, r > 0.15 ? C.stone : C.stoneLight, x, y, z);
+  for (const [x, y, z] of [[-0.13, 0.14, -0.08], [0.14, 0.14, -0.04], [0, 0.14, 0.17]]) grain.ico(0.15, C.rope, x, y, z, [1, 1.15, 0.9], 1).cyl(0.06, 0.03, 0.08, C.straw, x, y + 0.14, z, 5);
+  for (const [x, z] of [[-0.12, -0.12], [0.12, 0.1]]) {
+    fish.cyl(0.14, 0.12, 0.32, C.wood, x, 0, z, 8).cyl(0.148, 0.148, 0.03, C.metal, x, 0.2, z, 8);
+    for (const d of [-0.05, 0.05]) fish.ico(0.06, C.fish, x + d, 0.34, z, [0.7, 0.6, 1.7]);
+  }
+  for (const [x, z] of [[-0.12, -0.1], [0.12, 0.1]]) {
+    berries.cyl(0.14, 0.1, 0.18, C.straw, x, 0, z, 8);
+    for (const [a, b] of [[0, 0], [0.07, 0.03], [-0.06, 0.05], [0.01, -0.07]]) berries.ico(0.055, C.berry, x + a, 0.2, z + b);
+  }
+  bread.box(0.4, 0.2, 0.5, C.wood, 0, 0, 0);
+  for (const z of [-0.14, 0.02, 0.17]) bread.ico(0.1, C.bread, 0, 0.23, z, [1.6, 0.7, 0.75], 1);
+  return Object.fromEntries(Object.entries({ logs, planks, stone, grain, fish, berries, bread }).map(([k, kit]) => [k, kit.geometry()]));
+}
+
 // ---- people ----
 export function villagerGeos() {
   const body = new Kit().cyl(0.085, 0.13, 0.3, 0xffffff, 0, 0.02, 0, 7).box(0.06, 0.08, 0.05, 0x3a2a20, -0.05, 0, 0).box(0.06, 0.08, 0.05, 0x3a2a20, 0.05, 0, 0).geometry();

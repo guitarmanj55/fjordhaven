@@ -1,8 +1,9 @@
 // Phone + offline check on an iPhone 16 Pro viewport. Run: node tests/e2e.mjs
 // The runner lives in the shared ../e2e-kit (Playwright + installed Edge); this app stays dependency-free.
-// Port = dev port + 1000, so it never collides with a running dev server.
+// Ports = dev port + 1000, 2000, 3000 and 4000, so they never collide with a running dev server.
 import { runPhoneCheck } from '../../e2e-kit/run.mjs';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
 const village = async (page) => { await page.locator('#scenarios button').first().click(); await page.locator('#buildbar').waitFor(); };
 const ended = (e) => async (page) => {
@@ -61,9 +62,10 @@ async function panelChecks(page, { check }) {
     const clash = await page.evaluate(async () => {
       window.__fjord.msg('A message while the goals are open.');
       await new Promise((r) => setTimeout(r, 400));
-      return document.querySelector('#toasts').getBoundingClientRect().top - document.querySelector('#goals').getBoundingClientRect().bottom;
+      const a = document.querySelector('#toasts').getBoundingClientRect(), b = document.querySelector('#goals').getBoundingClientRect();
+      return Math.max(a.top - b.bottom, b.left - a.right); // clear below it, or clear to its left
     });
-    check(`messages sit below the open goals panel ${at}`, clash >= 0, `${clash}px`);
+    check(`messages keep off the open goals panel ${at}`, clash >= 0, `${clash}px`);
     check(`opening goals closes the building panel ${at}`, await page.locator('#info').isHidden());
   }
   await page.setViewportSize({ width: 402, height: 874 });
@@ -87,21 +89,41 @@ async function messagesClear(page, { check }) {
   await page.reload({ waitUntil: 'load' });
 }
 
-await runPhoneCheck({
-  name: 'fjordhaven',
-  appDir: fileURLToPath(new URL('..', import.meta.url)),
-  port: 9140,
-  flow: async (page, t) => { await messagesClear(page, t); await panelChecks(page, t); },
-  screens: [
-    { name: 'village', open: village },
-    { name: 'goals', open: async (page) => { await village(page); await page.click('#goalsBtn'); } },
-    { name: 'goals late', open: async (page) => { await village(page); await page.evaluate(() => { window.__fjord.chapter = 4; }); await page.click('#goalsBtn'); } },
-    { name: 'happiness', open: async (page) => { await village(page); await page.click('#moodBtn'); } },
-    { name: 'store', open: storehouse },
-    { name: 'villager why', open: why },
-    { name: 'placing', open: async (page) => { await village(page); await page.locator('#buildbar .bb:not(.off)').first().click(); await page.locator('#place').waitFor(); } },
-    { name: 'paused', open: async (page) => { await village(page); await page.click('#menuBtn'); }, overlay: '#menu' },
-    { name: 'won', open: ended('won'), overlay: '#end' },
-    { name: 'lost', open: ended('lost'), overlay: '#end' },
-  ],
-});
+const SCREENS = [
+  { name: 'village', open: village },
+  { name: 'goals', open: async (page) => { await village(page); await page.click('#goalsBtn'); } },
+  { name: 'goals late', open: async (page) => { await village(page); await page.evaluate(() => { window.__fjord.chapter = 4; }); await page.click('#goalsBtn'); } },
+  { name: 'happiness', open: async (page) => { await village(page); await page.click('#moodBtn'); } },
+  { name: 'store', open: storehouse },
+  { name: 'villager why', open: why },
+  { name: 'placing', open: async (page) => { await village(page); await page.locator('#buildbar .bb:not(.off)').first().click(); await page.locator('#place').waitFor(); } },
+  { name: 'paused', open: async (page) => { await village(page); await page.click('#menuBtn'); }, overlay: '#menu' },
+  { name: 'won', open: ended('won'), overlay: '#end' },
+  { name: 'lost', open: ended('lost'), overlay: '#end' },
+];
+
+// Four parts run side by side, each on its own port: messages, panels, and half the screens each.
+// node tests/e2e.mjs 0 runs just the first part.
+const PARTS = [
+  { flow: messagesClear },
+  { flow: panelChecks },
+  { screens: SCREENS.slice(0, 5) },
+  { screens: SCREENS.slice(5) },
+];
+const part = process.argv[2];
+if (part === undefined) {
+  const codes = await Promise.all(PARTS.map((_, k) => new Promise((done) => {
+    let out = '';
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), String(k)], { windowsHide: true });
+    for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { out += d; });
+    child.on('exit', (code) => { process.stdout.write(out); done(code); });
+  })));
+  process.exitCode = codes.every((c) => c === 0) ? 0 : 1;
+} else {
+  await runPhoneCheck({
+    name: 'fjordhaven',
+    appDir: fileURLToPath(new URL('..', import.meta.url)),
+    port: 9140 + part * 1000,
+    ...PARTS[part],
+  });
+}
