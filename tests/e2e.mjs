@@ -58,6 +58,12 @@ async function panelChecks(page, { check }) {
     await page.waitForTimeout(200);
     const after = await crate.getAttribute('aria-pressed');
     check(`a switch held through refreshes flips once ${at}`, before === 'true' && after === 'false', `${before} to ${after}`);
+    // a half-confirmed pull-down is called off by tapping anything else
+    await page.click('[data-act="demolish"]');
+    const armed = await page.locator('[data-act="demolish"]').textContent();
+    await page.click('[data-good="logs"]');
+    const then = await page.locator('[data-act="demolish"]').textContent();
+    check(`another tap calls off a pull-down ${at}`, armed === 'Tap again to confirm' && then.startsWith('Pull down'), `${armed} / ${then}`);
     await page.click('#goalsBtn');
     const clash = await page.evaluate(async () => {
       window.__fjord.msg('A message while the goals are open.');
@@ -102,7 +108,8 @@ const SCREENS = [
   { name: 'lost', open: ended('lost'), overlay: '#end' },
 ];
 
-// Four parts run side by side, each on its own port: messages, panels, and half the screens each.
+// Four parts, each on its own port: messages, panels, and half the screens each. Two run at a time:
+// with all four, the 3D drawing starved a browser until a tap timed out.
 // node tests/e2e.mjs 0 runs just the first part.
 const PARTS = [
   { flow: messagesClear },
@@ -112,12 +119,16 @@ const PARTS = [
 ];
 const part = process.argv[2];
 if (part === undefined) {
-  const codes = await Promise.all(PARTS.map((_, k) => new Promise((done) => {
+  const run = (k) => new Promise((done) => {
     let out = '';
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), String(k)], { windowsHide: true });
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { out += d; });
     child.on('exit', (code) => { process.stdout.write(out); done(code); });
-  })));
+  });
+  const waiting = PARTS.map((_, k) => k), codes = [];
+  const lane = async () => { while (waiting.length) codes.push(await run(waiting.shift())); };
+  await Promise.all([lane(), lane()]);
+  console.log(codes.every((c) => c === 0) ? 'ALL PARTS PASSED' : 'A PART FAILED');
   process.exitCode = codes.every((c) => c === 0) ? 0 : 1;
 } else {
   await runPhoneCheck({

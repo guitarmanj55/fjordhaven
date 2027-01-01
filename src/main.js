@@ -306,6 +306,7 @@ $('info').addEventListener('click', e => {
   touching = false;
   const { act, good, only } = hit.dataset, b = sel.type === 'building' && byId(w, sel.id);
   if (act === 'close') { select(null); return; }
+  if (act !== 'demolish') sureDemolish = 0;
   if (act === 'why') whyOpen = !whyOpen;
   if (b) {
     if (good) setAccepts(b, [good], !b.accepts[good]);
