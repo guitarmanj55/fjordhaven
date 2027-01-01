@@ -32,7 +32,8 @@ const cam = new Cam(canvas);
 audio.setOn(prefs.sound);
 
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  // The canvas, not the window: iOS can report the window a status bar shorter than the screen
+  const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
   cam.resize(w, h);
 }
@@ -120,6 +121,8 @@ function toast(text, kind = 'info') {
   const box = $('toasts'), el = document.createElement('div');
   el.className = 'toast ' + kind; el.textContent = text;
   box.appendChild(el);
+  // Under the top bar, however many rows it wraps to, so a message never hides the buttons
+  box.style.top = document.querySelector('.top').getBoundingClientRect().bottom + 8 + 'px';
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => el.remove(), 6000);
 }
