@@ -1,6 +1,6 @@
 :root {
   --ink: #16222f; --panel: rgba(22, 34, 47, .88); --panel2: rgba(38, 54, 72, .92); --cream: #f3ead8; --dim: #a9b8c4;
-  --falu: #b3392b; --gold: #e0b44a; --green: #6fbf73; --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom);
+  --falu: #b3392b; --gold: #e0b44a; --green: #6fbf73; --sat: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 36px)); /* iOS 26 blurs the top 104px of a dark home-screen app held upright, so start below it. The extra is 0 wherever iOS reports no clock area */ --sab: env(safe-area-inset-bottom);
   --sal: env(safe-area-inset-left); --sar: env(safe-area-inset-right);
 }
 /* Full-screen height: always var(--screen-h). iOS home-screen apps report 100dvh one status bar short, which leaves a
