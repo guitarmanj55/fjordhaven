@@ -105,5 +105,5 @@ test('a sensible player wins The First Winters', () => {
   const w = createWorld('first');
   const st = { i: 0 };
   run(w, DAY * 20 * 3, st);
-  assert.ok(w.won, `goals ${w.goals}`);
+  assert.ok(w.won, `chapter ${w.chapter}, done ${Object.keys(w.done)}`);
 });

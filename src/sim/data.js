@@ -88,20 +88,45 @@ export const NAMES = [
   'Oddny', 'Brann', 'Kari', 'Trygve', 'Asa', 'Folke', 'Signe', 'Rolf', 'Thora', 'Njal', 'Dagny', 'Orm',
 ];
 
-// Scenario goals: survive (reach spring of year n+1), pop (n villagers), built (a finished building),
-// happy (village happiness >= n with at least 8 villagers), food (n portions in store at once).
+// Goals come in chapters; the win screen follows chapter number winAfter. Goal types (progress is worked out in goals.js):
+// pop (n villagers), survive (n winters), built (any of kinds ever finished), count (n buildings of kind k standing),
+// stock (n of good k), food (n portions in store), happy (village happiness n with at least 8 villagers),
+// variety (n kinds of food in store), road (n cobbled tiles). Ids are kept in saved games: never reuse one for something else.
 export const SCENARIOS = {
   first: {
     name: 'The First Winters',
     blurb: 'Six settlers step ashore in spring. Feed them, house them and see them through the dark.',
     seed: 20261026, villagers: 6, startSeason: 0, seasonDays: [5, 5, 5, 5],
     stock: { logs: 34, planks: 12, stone: 6, fish: 24, berries: 20 },
-    goals: [
-      { type: 'pop', n: 10, text: 'Grow to 10 villagers' },
-      { type: 'survive', n: 1, text: 'Survive the first winter' },
-      { type: 'built', kind: 'bakehouse', text: 'Bake bread in a Bakehouse' },
-      { type: 'pop', n: 20, text: 'Grow to 20 villagers' },
-      { type: 'happy', n: 70, text: 'Reach 70% happiness' },
+    winAfter: 4,
+    chapters: [
+      { name: 'Landfall', goals: [
+        { id: 'count-cottage-2', type: 'count', k: 'cottage', n: 2, text: 'Build 2 cottages' },
+        { id: 'built-woodcutter', type: 'built', kinds: ['woodcutter'], text: 'Set up a Woodcutter' },
+        { id: 'built-forager-fisher', type: 'built', kinds: ['forager', 'fisher'], text: 'Set up a Forager or Fishing Hut' },
+      ] },
+      { name: 'First Winter', goals: [
+        { id: 'stock-logs-40', type: 'stock', k: 'logs', n: 40, text: 'Store 40 logs' },
+        { id: 'food-60', type: 'food', n: 60, text: 'Store 60 portions of food' },
+        { id: 'pop-10', type: 'pop', n: 10, text: 'Grow to 10 villagers' },
+        { id: 'survive-1', type: 'survive', n: 1, text: 'Survive the first winter' },
+      ] },
+      { name: 'Hamlet', goals: [
+        { id: 'built-sawmill', type: 'built', kinds: ['sawmill'], text: 'Saw planks in a Sawmill' },
+        { id: 'built-farm', type: 'built', kinds: ['farm'], text: 'Sow fields with a Farm' },
+        { id: 'built-bakehouse', type: 'built', kinds: ['bakehouse'], text: 'Bake bread in a Bakehouse' },
+      ] },
+      { name: 'Village', goals: [
+        { id: 'pop-20', type: 'pop', n: 20, text: 'Grow to 20 villagers' },
+        { id: 'happy-70', type: 'happy', n: 70, text: 'Reach 70% happiness' },
+        { id: 'variety-3', type: 'variety', n: 3, text: 'Have 3 kinds of food in store' },
+      ] },
+      { name: 'Haven', goals: [
+        { id: 'pop-30', type: 'pop', n: 30, text: 'Grow to 30 villagers' },
+        { id: 'happy-80', type: 'happy', n: 80, text: 'Reach 80% happiness' },
+        { id: 'survive-3', type: 'survive', n: 3, text: 'Survive 3 winters' },
+        { id: 'road-20', type: 'road', n: 20, text: 'Wear 20 tiles into cobbled road' },
+      ] },
     ],
   },
   longdark: {
@@ -109,11 +134,32 @@ export const SCENARIOS = {
     blurb: 'You land in late summer, far up the fjord, where winter lasts twice as long. Stockpile or starve.',
     seed: 77031, villagers: 5, startSeason: 1, seasonDays: [5, 5, 5, 9],
     stock: { logs: 32, planks: 10, stone: 6, fish: 18, berries: 18 },
-    goals: [
-      { type: 'food', n: 120, text: 'Store 120 portions of food' },
-      { type: 'survive', n: 1, text: 'Survive the first long winter' },
-      { type: 'pop', n: 15, text: 'Grow to 15 villagers' },
-      { type: 'survive', n: 2, text: 'Survive the second winter' },
+    winAfter: 4,
+    chapters: [
+      { name: 'Landfall', goals: [
+        { id: 'count-cottage-2', type: 'count', k: 'cottage', n: 2, text: 'Build 2 cottages' },
+        { id: 'built-woodcutter', type: 'built', kinds: ['woodcutter'], text: 'Set up a Woodcutter' },
+        { id: 'built-fisher', type: 'built', kinds: ['fisher'], text: 'Set up a Fishing Hut' },
+      ] },
+      { name: 'First Winter', goals: [
+        { id: 'stock-logs-60', type: 'stock', k: 'logs', n: 60, text: 'Store 60 logs' },
+        { id: 'food-120', type: 'food', n: 120, text: 'Store 120 portions of food' },
+        { id: 'survive-1', type: 'survive', n: 1, text: 'Survive the first long winter' },
+      ] },
+      { name: 'Hamlet', goals: [
+        { id: 'built-sawmill', type: 'built', kinds: ['sawmill'], text: 'Saw planks in a Sawmill' },
+        { id: 'built-bakehouse', type: 'built', kinds: ['bakehouse'], text: 'Bake bread in a Bakehouse' },
+        { id: 'pop-15', type: 'pop', n: 15, text: 'Grow to 15 villagers' },
+      ] },
+      { name: 'Village', goals: [
+        { id: 'survive-2', type: 'survive', n: 2, text: 'Survive the second winter' },
+        { id: 'happy-60', type: 'happy', n: 60, text: 'Reach 60% happiness' },
+      ] },
+      { name: 'Haven', goals: [
+        { id: 'pop-25', type: 'pop', n: 25, text: 'Grow to 25 villagers' },
+        { id: 'happy-75', type: 'happy', n: 75, text: 'Reach 75% happiness' },
+        { id: 'survive-3', type: 'survive', n: 3, text: 'Survive 3 winters' },
+      ] },
     ],
   },
   free: {
@@ -121,6 +167,7 @@ export const SCENARIOS = {
     blurb: 'No goals and gentler seasons. Build the village you want, at your own pace.',
     seed: 0, villagers: 7, startSeason: 0, seasonDays: [6, 6, 6, 4],
     stock: { logs: 50, planks: 20, stone: 12, fish: 20, berries: 20 },
-    goals: [],
+    winAfter: 0,
+    chapters: [],
   },
 };

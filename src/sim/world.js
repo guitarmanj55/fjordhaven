@@ -4,6 +4,7 @@ import { makeRng, rand, randInt } from './rng.js';
 import { generate, findHallSpot, prepareStart, idx, V, isWater, inMap } from './map.js';
 import { place, finish } from './buildings.js';
 import { passable } from './path.js';
+import { checkGoals } from './goals.js';
 import { addGoods, takeGoods, putIn, emptyGoods } from './stores.js';
 import { stepVillager, addVillager, removeVillager, villagerSecond } from './villagers.js';
 
@@ -22,7 +23,7 @@ export function createWorld(scenarioId, seedOverride) {
     wear: new Float32Array(N * N), occ: new Int32Array(N * N), reserved: new Int32Array(N * N),
     buildings: [], villagers: [], nextId: 1, nextName: 0,
     stock: emptyGoods(),
-    goals: sc.goals.map(() => false), won: false, lost: false, everBuilt: {},
+    done: {}, chapter: 0, won: false, lost: false, everBuilt: {},
     made: {}, winters: 0, lastShip: -9, ship: null, happiness: 50, peakPop: 0,
     log: [], events: [], terrainVer: 1, treeVer: 1, acc: 0, secAcc: 0, landing: -1,
   };
@@ -243,21 +244,6 @@ export function dropPlan(w, v, keepCarry = false) {
   if (v.res >= 0 && w.reserved[v.res] === v.id) w.reserved[v.res] = 0;
   v.res = -1;
   if (!keepCarry && v.carry) { addGoods(w, v.carry.k, v.carry.n, v.x, v.z); v.carry = null; }
-}
-
-function checkGoals(w) {
-  const sc = SCENARIOS[w.scenario];
-  sc.goals.forEach((g, k) => {
-    if (w.goals[k]) return;
-    let done = false;
-    if (g.type === 'pop') done = w.villagers.length >= g.n;
-    else if (g.type === 'survive') done = w.winters >= g.n && w.villagers.length > 0;
-    else if (g.type === 'built') done = !!w.everBuilt[g.kind];
-    else if (g.type === 'happy') done = w.villagers.length >= 8 && w.happiness >= g.n;
-    else if (g.type === 'food') done = foodTotal(w) >= g.n;
-    if (done) { w.goals[k] = true; w.msg(`Goal reached: ${g.text}.`, 'goal'); w.events.push({ e: 'goal', k }); }
-  });
-  if (sc.goals.length && !w.won && w.goals.every(Boolean)) { w.won = true; w.events.push({ e: 'won' }); }
 }
 
 export { finish, removeVillager };

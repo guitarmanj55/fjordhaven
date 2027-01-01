@@ -19,7 +19,7 @@ for (let s = 0; s < steps && !w.lost; s++) {
     lastSeason = c.season;
     let worn = 0, road = 0;
     for (let i = 0; i < N * N; i++) { if (w.wear[i] > 0.25) worn++; if (w.wear[i] > 0.7) road++; }
-    console.log(`Y${c.year} ${SEASON_NAMES[c.season].padEnd(6)} pop ${String(pop(w)).padStart(2)}/${beds(w)} happy ${w.happiness.toFixed(0)} food ${foodTotal(w)} logs ${w.stock.logs} planks ${w.stock.planks} stone ${w.stock.stone} grain ${w.stock.grain} bread ${w.stock.bread} | built ${w.buildings.length} trails ${worn} roads ${road} goals ${w.goals.map(g => (g ? 'x' : '.')).join('')} made ${JSON.stringify(w.made)}`); w.made = {};
+    console.log(`Y${c.year} ${SEASON_NAMES[c.season].padEnd(6)} pop ${String(pop(w)).padStart(2)}/${beds(w)} happy ${w.happiness.toFixed(0)} food ${foodTotal(w)} logs ${w.stock.logs} planks ${w.stock.planks} stone ${w.stock.stone} grain ${w.stock.grain} bread ${w.stock.bread} | built ${w.buildings.length} trails ${worn} roads ${road} chapter ${w.chapter} [${Object.keys(w.done).join(' ')}] made ${JSON.stringify(w.made)}`); w.made = {};
   }
 }
 for (const l of w.log.filter(l => l.kind === 'bad' || l.kind === 'warn').slice(-8)) console.log('  ', l.text);

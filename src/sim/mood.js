@@ -59,7 +59,7 @@ export function villageMood(w) {
     work: count(many(ps => !valueOf(ps, 'work')), 'has no job', 'have no job'),
     pole: far === n ? 'nobody lives near one' : count(far, 'lives too far from one', 'live too far from one'),
   };
-  const now = Math.round(people.reduce((s, v) => s + v.joy, 0) / n);
+  const now = Math.round(w.happiness); // the same number the top bar shows
   const target = Math.round(all.reduce((s, ps) => s + moodTarget(ps), 0) / n);
   return { now, target, trend: trendOf(now, target), parts: ids.map((id, i) => ({ id, label: LABELS[id], value: values[i], note: notes[id] })) };
 }
