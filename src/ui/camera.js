@@ -15,7 +15,7 @@ export class Cam {
   }
 
   focus(x, z, dist) { this.tx = x; this.tz = z; if (dist) this.tdist = dist; }
-  resize(w, h) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  resize(w, h) { this.h = h || 1; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
 
   update(dt, getH) {
     const k = 1 - Math.exp(-dt * 10);
@@ -30,7 +30,9 @@ export class Cam {
   }
 
   pan(dx, dy) {
-    const s = this.dist * 0.0021;
+    // Ground covered by one pixel at the middle of the screen, so it stays under the finger at any size and zoom.
+    const s = 2 * this.dist * Math.tan(this.cam.fov * Math.PI / 360) / this.h;
+    dy /= Math.sin(this.pitch); // the ground is seen at a slant, so up and down the screen covers more of it
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     this.tx -= (rx * dx - fx * dy) * s; this.tz -= (rz * dx - fz * dy) * s;
     this.tx = Math.min(N - 3, Math.max(3, this.tx)); this.tz = Math.min(N - 3, Math.max(3, this.tz));

@@ -4,7 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Cam } from '../src/ui/camera.js';
 
-const W = 402, H = 874, CX = W / 2, CY = H / 2;
+let W, H, CX, CY;
+const hold = (w, h) => { W = w; H = h; CX = w / 2; CY = h / 2; };
+const UPRIGHT = [402, 874], SIDEWAYS = [874, 402];
+hold(...UPRIGHT);
 const YAWS = [0, 0.55, 2, -2.5];
 
 function makeCam(yaw) {
@@ -40,14 +43,17 @@ const spread = ({ o, m }) => Math.hypot(m.x - o.x, m.y - o.y);
 const pair = (r, a) => [[CX + r * Math.cos(a), CY + r * Math.sin(a)], [CX - r * Math.cos(a), CY - r * Math.sin(a)]];
 
 for (const yaw of YAWS) {
-  test(`one finger drags the ground along with it (facing ${yaw})`, () => {
-    for (const [dx, dy] of [[80, 0], [-80, 0], [0, 80], [0, -80]]) {
-      const { before, after } = gesture(yaw, t => [[CX + dx * t, CY + dy * t]]);
-      const gx = after.o.x - before.o.x, gy = after.o.y - before.o.y;
-      const along = (gx * dx + gy * dy) / 80, across = Math.abs(gx * dy - gy * dx) / 80;
-      assert.ok(along > 30, `finger moved ${dx},${dy}; ground moved ${gx.toFixed()},${gy.toFixed()}`);
-      assert.ok(across < 10, `finger moved ${dx},${dy}; ground slid sideways ${across.toFixed()}`);
-    }
+  test(`the ground stays under a dragging finger, upright and sideways (facing ${yaw})`, () => {
+    try {
+      for (const screen of [UPRIGHT, SIDEWAYS]) {
+        hold(...screen);
+        for (const [dx, dy] of [[80, 0], [-80, 0], [0, 80], [0, -80]]) {
+          const { before, after } = gesture(yaw, t => [[CX + dx * t, CY + dy * t]]);
+          const gx = after.o.x - before.o.x, gy = after.o.y - before.o.y, off = Math.hypot(gx - dx, gy - dy);
+          assert.ok(off < 20, `${screen.join('x')}: finger moved ${dx},${dy}; ground moved ${gx.toFixed()},${gy.toFixed()}`);
+        }
+      }
+    } finally { hold(...UPRIGHT); }
   });
 
   test(`twisting two fingers turns the ground the same way (facing ${yaw})`, () => {

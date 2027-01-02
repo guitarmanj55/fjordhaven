@@ -1,6 +1,6 @@
 // Network-first so updates show up straight away; the cache keeps it working offline.
 // Both fetches skip the browser's own 10-minute copies, so files from two releases never mix.
-const CACHE = 'fjordhaven-v10';
+const CACHE = 'fjordhaven-v11';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'vendor/three.module.min.js',
   'src/main.js', 'src/audio.js',

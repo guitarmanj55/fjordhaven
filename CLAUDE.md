@@ -8,6 +8,7 @@ You place buildings on a free-form (not grid-snapped) low-poly 3D fjord valley; 
 Buildings: cottage (3 beds), woodcutter, forager, fishing hut, quarry, sawmill (2 logs → 3 planks, keeps a firewood reserve), farm (10 fields, 2 workers), bakehouse (2 grain → 3 bread), storehouse, Midsummer Pole (joy), plus the Mead Hall.
 
 ## State of play (read this first)
+- Cache v11 (2027-01-02): dragging keeps the ground under the finger in both orientations (it ran 2.4 times too fast upright).
 - Cache v10 (2027-01-02): twisting with two fingers turned the ground the wrong way; fixed, guarded by `test/camera.test.js`.
 - Release 2.1 (2027-01-01): villagers with no way out squeeze past buildings (`findPath(..., squeeze)`) instead of waiting for ever; happiness lines always add up; happiness goals say they need 8 villagers; leaving mid-placement is tidied up.
 - Release 2 (2027-01-01), "solid village": every store has real contents and a switch per good, piles outside stores, all seven goods in the top bar, happiness reasons (village and per villager), goals in five chapters, older saves upgraded. Design and plan in `docs/superpowers/`. **Not yet checked on a real iPhone**: how the crate switches feel, frame rate with piles. Next step Oli chose, then parked: **villager wishes** that visibly change the village (no floods or trade); don't start unasked.
