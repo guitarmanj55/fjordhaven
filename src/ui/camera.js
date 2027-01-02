@@ -72,7 +72,7 @@ export class Cam {
         const s = this.pinchState();
         this.zoom(this.pinch.d / Math.max(20, s.d));
         let da = s.a - this.pinch.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-        this.tyaw = this.yaw = this.yaw - da;
+        this.tyaw = this.yaw = this.yaw + da; // the ground follows the fingers
         this.pan(s.mx - this.pinch.mx, s.my - this.pinch.my);
         this.pinch = s;
       }
