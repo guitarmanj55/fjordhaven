@@ -43,4 +43,6 @@ Buildings: cottage (3 beds), woodcutter, forager, fishing hut, quarry, sawmill (
 - `test/sim.test.js`, `test/bot.js` (scripted player), `scripts/probe.js` (bot balance run), `scripts/dbg.mjs` (trace villagers), `scripts/make_icons.py` (icons, pure Python and slow), `scripts/serve.py` (no-cache dev server, port 8140 via `.claude/launch.json`).
 
 ## Release routine
-`npm test`, `npm run lint`, `node tests/e2e.mjs` (four parts side by side, about 2 minutes), probe `first` over a few seeds, check in the browser preview (title, place a building, winter, save and Continue, portrait 390x780), bump `CACHE` in `sw.js`, commit and push (Pages redeploys from `main`; check the live URL).
+On the laptop, run unit tests and only the relevant browser check, one browser at a time. Leave the full browser suite to CI, and check it passed before calling a release done.
+
+`npm test`, `npm run lint`, the part of `node tests/e2e.mjs` that covers the change (`0` messages, `1` panels, `2` and `3` screens; no number runs all four, one after another), probe `first` over a few seeds, check in the browser preview (title, place a building, winter, save and Continue, portrait 390x780), bump `CACHE` in `sw.js`, commit and push (Pages redeploys from `main`; check the live URL).

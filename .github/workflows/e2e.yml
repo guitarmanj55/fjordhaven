@@ -1,0 +1,16 @@
+name: Browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: guitarmanj55/e2e-kit/.github/workflows/e2e.yml@main
+    with:
+      parts: 0 1 2 3

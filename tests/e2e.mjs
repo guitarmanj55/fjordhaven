@@ -3,7 +3,6 @@
 // Ports = dev port + 1000, 2000, 3000 and 4000, so they never collide with a running dev server.
 import { runPhoneCheck } from '../../e2e-kit/run.mjs';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
 
 const village = async (page) => { await page.locator('#scenarios button').first().click(); await page.locator('#buildbar').waitFor(); };
 const ended = (e) => async (page) => {
@@ -116,8 +115,8 @@ const SCREENS = [
   { name: 'lost', open: ended('lost'), overlay: '#end' },
 ];
 
-// Four parts, each on its own port: messages, panels, and half the screens each. Two run at a time:
-// with all four, the 3D drawing starved a browser until a tap timed out.
+// Four parts, each on its own port: messages, panels, and half the screens each. They run one after another:
+// side by side, the 3D drawing starved a browser until a tap timed out.
 // node tests/e2e.mjs 0 runs just the first part.
 const PARTS = [
   { flow: messagesClear },
@@ -125,24 +124,17 @@ const PARTS = [
   { screens: SCREENS.slice(0, 5) },
   { screens: SCREENS.slice(5) },
 ];
-const part = process.argv[2];
-if (part === undefined) {
-  const run = (k) => new Promise((done) => {
-    let out = '';
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), String(k)], { windowsHide: true });
-    for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { out += d; });
-    child.on('exit', (code) => { process.stdout.write(out); done(code); });
-  });
-  const waiting = PARTS.map((_, k) => k), codes = [];
-  const lane = async () => { while (waiting.length) codes.push(await run(waiting.shift())); };
-  await Promise.all([lane(), lane()]);
-  console.log(codes.every((c) => c === 0) ? 'ALL PARTS PASSED' : 'A PART FAILED');
-  process.exitCode = codes.every((c) => c === 0) ? 0 : 1;
-} else {
-  await runPhoneCheck({
+const only = process.argv[2];
+if (only !== undefined && !PARTS[only]) throw new Error(`no part ${only}`);
+let failed = 0;
+for (const [k, part] of PARTS.entries()) {
+  if (only !== undefined && Number(only) !== k) continue;
+  failed += (await runPhoneCheck({
     name: 'fjordhaven',
     appDir: fileURLToPath(new URL('..', import.meta.url)),
-    port: 9140 + part * 1000,
-    ...PARTS[part],
-  });
+    port: 9140 + k * 1000,
+    ...part,
+  })).failed;
 }
+if (only === undefined) console.log(failed ? 'A PART FAILED' : 'ALL PARTS PASSED');
+process.exitCode = failed ? 1 : 0;
